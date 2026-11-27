@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="ko" class="scroll-smooth intro-active">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>soobbi_studio — Creative Studio for Visual Storytelling</title>
+  <meta name="description" content="soobbi_studio — AI, VFX, 3D, Film &amp; Visual Storytelling Portfolio Archive." />
+  <meta name="theme-color" content="#040405" />
+  <meta property="og:title" content="soobbi_studio — Visual Storytelling Archive" />
+  <meta property="og:description" content="AI · VFX · 3D · Film · Motion interactive portfolio studio." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23040405'/%3E%3Cpath d='M32 8 Q34.5 29.5 56 32 Q34.5 34.5 32 56 Q29.5 34.5 8 32 Q29.5 29.5 32 8 Z' fill='%23CCFF00'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Montserrat:ital,wght@1,900&family=Noto+Sans+KR:wght@300;400;500;700;900&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <script>
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Syne', 'Space Grotesk', 'Noto Sans KR', 'sans-serif'],
+            sans: ['Space Grotesk', 'Noto Sans KR', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            ink: '#040405',
+            paper: '#F4F4F6',
+            surface: '#0E0E12',
+            hairline: 'rgba(255,255,255,0.14)',
+            ash: '#8E8E9A',
+            accent: '#CCFF00',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg: #040405;
+      --fg: #F4F4F6;
+      --acid: #CCFF00;
+      --hairline: rgba(255, 255, 255, 0.14);
+    }
+    * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--fg);
+      font-family: 'Space Grotesk', 'Noto Sans KR', sans-serif;
+      overflow-x: hidden;
+    }
+    html.intro-active, body.intro-active { overflow: hidden !important; height: 100% !important; }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #040405; }
+    ::-webkit-scrollbar-thumb { background: #26262e; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--acid); }
+
+    /* Film grain */
+    .grain {
+      position: fixed; inset: 0; pointer-events: none; z-index: 95; opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Interactive cursor spotlight */
+    #cursorGlow {
+      position: fixed; inset: 0; pointer-events: none; z-index: 2;
+      background: radial-gradient(620px circle at var(--mx, 50%) var(--my, 45%), rgba(185, 195, 255, 0.085), rgba(204, 255, 0, 0.025) 38%, transparent 72%);
+      transition: opacity 0.4s ease;
+    }
+
+    /* Glass Header */
+    .glass-bar {
+      background: rgba(4, 4, 5, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    /* Entry Intro Transitions */
+    #entryIntro {
+      transition: transform 0.95s cubic-bezier(0.76, 0, 0.24, 1), opacity 0.75s ease, filter 0.75s ease;
+    }
+    #entryIntro.intro-dismissed {
+      transform: translateY(-104%) scale(1.03);
+      opacity: 0;
+      filter: blur(8px);
+      pointer-events: none;
+    }
+    .scan-grid {
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+
+    /* Metallic Heavy Italic Wordmark matching reference */
+    .soobbi-wordmark {
+      font-family: 'Montserrat', 'Space Grotesk', sans-serif;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: -0.06em;
+      line-height: 0.78;
+      background: linear-gradient(180deg, #FFFFFF 0%, #EAECEF 48%, #B6BAC7 84%, #D8DBE6 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 24px 48px rgba(0, 0, 0, 0.88));
+      transform: skewX(-4deg);
+    }
+
+    /* Floating Animations with varied organic cadences */
+    @keyframes floatA {
+      0%, 100% { transform: translate3d(0, 0px, 0) rotate(var(--rot, 0deg)); }
+      50% { transform: translate3d(6px, -16px, 0) rotate(calc(var(--rot, 0deg) + 2.4deg)); }
+    }
+    @keyframes floatB {
+      0%, 100% { transform: translate3d(0, 0px, 0) rotate(var(--rot, 0deg)); }
+      50% { transform: translate3d(-8px, 14px, 0) rotate(calc(var(--rot, 0deg) - 2deg)); }
+    }
+    @keyframes floatC {
+      0%, 100% { transform: translate3d(0, 0px, 0) rotate(var(--rot, 0deg)); }
+      50% { transform: translate3d(5px, -12px, 0) rotate(calc(var(--rot, 0deg) + 1.5deg)); }
+    }
+    @keyframes starPulse {
+      0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.92; }
+      50% { transform: scale(1.12) rotate(12deg); opacity: 1; }
+    }
+    @keyframes cursorBob {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      45% { transform: translate3d(-4px, -6px, 0) scale(1.03); }
+      55% { transform: translate3d(-2px, -3px, 0) scale(0.95); }
+    }
+    @keyframes slowKenBurns {
+      0% { transform: scale(1.05) translate3d(0%, 0%, 0); }
+      50% { transform: scale(1.16) translate3d(-2.5%, -1.5%, 0); }
+      100% { transform: scale(1.05) translate3d(0%, 0%, 0); }
+    }
+    @keyframes dashOrbit {
+      to { stroke-dashoffset: -1200; }
+    }
+    @keyframes heroReveal {
+      from { opacity: 0; transform: translate3d(0, 26px, 0) scale(0.96); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+
+    .float-a { animation: floatA 6.4s ease-in-out infinite; }
+    .float-b { animation: floatB 7.8s ease-in-out infinite; }
+    .float-c { animation: floatC 5.6s ease-in-out infinite; }
+    .star-pulse { animation: starPulse 4.6s ease-in-out infinite; }
+    .cursor-bob { animation: cursorBob 3.8s ease-in-out infinite; }
+    .cloud-drift { animation: slowKenBurns 18s ease-in-out infinite; }
+
+    /* True RGBA transparent 3D glass PNGs — zero black boxes across any stacking context */
+    .glass-render {
+      filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.65));
+      user-select: none;
+      -webkit-user-drag: none;
+      transition: filter 0.35s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .parallax-item {
+      will-change: transform, opacity;
+    }
+    .parallax-item:hover .glass-render {
+      filter: brightness(1.16) drop-shadow(0 0 26px rgba(204, 255, 0, 0.28));
+    }
+
+    /* Retro OS Window Frame */
+    .os-window {
+      border: 1px solid rgba(255, 255, 255, 0.48);
+      background: #070709;
+      box-shadow: 0 26px 65px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255,255,255,0.2);
+      overflow: hidden;
+      transition: border-color 0.3s ease, box-shadow 0.35s ease;
+    }
+    .os-window:hover {
+      border-color: rgba(204, 255, 0, 0.75);
+      box-shadow: 0 28px 75px rgba(0, 0, 0, 0.9), 0 0 28px rgba(204, 255, 0, 0.14);
+    }
+    .os-titlebar {
+      height: 22px;
+      padding: 0 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.36);
+      background: linear-gradient(90deg, rgba(16,16,22,0.96), rgba(32,34,44,0.92));
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px; color: rgba(255,255,255,0.8);
+    }
+    .os-glare {
+      position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(125deg, rgba(255,255,255,0.16) 0%, transparent 42%, transparent 65%, rgba(160,180,255,0.08) 100%);
+    }
+
+    /* Hazard stripes under badge */
+    .hazard-ticks {
+      height: 7px;
+      background: repeating-linear-gradient(
+        -55deg,
+        #F4F4F6 0px, #F4F4F6 3px,
+        transparent 3px, transparent 7px
+      );
+      opacity: 0.75;
+    }
+
+    /* Scroll reveal for portfolio posts */
+    .reveal-card {
+      opacity: 0;
+      transform: translate3d(0, 42px, 0) scale(0.985);
+      transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .reveal-card.is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    /* Hero enter fade without blocking JS parallax transform */
+    .hero-stagger {
+      opacity: 0;
+      transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    body.hero-ready .hero-stagger {
+      opacity: 1;
+    }
+
+    /* Redesigned Acid-Glass x Liquid-Chrome Spacebar Hold Gauge */
+    @keyframes liquidSweep {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    @keyframes radarSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes eqPulse {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .intro-radar-spin {
+      animation: radarSpin 42s linear infinite;
+      transform-origin: center;
+    }
+    .intro-radar-spin-rev {
+      animation: radarSpin 28s linear infinite reverse;
+      transform-origin: center;
+    }
+    .chrome-gauge-track {
+      position: relative;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: linear-gradient(180deg, rgba(255,255,255,0.085) 0%, rgba(12,12,16,0.88) 46%, rgba(8,8,11,0.96) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        inset 0 -1px 0 rgba(204, 255, 0, 0.12);
+      transition: border-color 0.28s ease, box-shadow 0.28s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .chrome-gauge-track:hover {
+      border-color: rgba(204, 255, 0, 0.65);
+      box-shadow:
+        0 22px 60px rgba(0, 0, 0, 0.9),
+        0 0 32px rgba(204, 255, 0, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.42);
+    }
+    .chrome-gauge-track.is-charging {
+      border-color: rgba(204, 255, 0, 0.95);
+      transform: scale(0.988);
+      box-shadow:
+        0 14px 44px rgba(0, 0, 0, 0.92),
+        0 0 42px rgba(204, 255, 0, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+    .chrome-gauge-ruler {
+      background-image: repeating-linear-gradient(
+        to right,
+        rgba(255, 255, 255, 0.12) 0px,
+        rgba(255, 255, 255, 0.12) 1px,
+        transparent 1px,
+        transparent 14px
+      );
+      mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.9) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.9) 100%);
+    }
+    .chrome-gauge-fill {
+      background: linear-gradient(90deg, #9BF000 0%, #CCFF00 45%, #F2FF9C 70%, #CCFF00 100%);
+      background-size: 200% 100%;
+      animation: liquidSweep 1.8s linear infinite;
+      box-shadow: 0 0 28px rgba(204, 255, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+    .chrome-gauge-fill::after {
+      content: '';
+      position: absolute;
+      right: 0; top: 0; bottom: 0;
+      width: 14px;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95));
+      filter: blur(2px);
+    }
+    .chrome-keycap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: #F4F4F6;
+      background: linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(28,30,38,0.92) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      box-shadow: 0 3px 0 rgba(255, 255, 255, 0.18), 0 6px 14px rgba(0, 0, 0, 0.65);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+    .chrome-keycap.is-pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(204, 255, 0, 0.5), 0 0 16px rgba(204, 255, 0, 0.45);
+      border-color: #CCFF00;
+    }
+    .chrome-keycap.on-acid {
+      color: #040405;
+      background: rgba(4, 4, 5, 0.14);
+      border-color: rgba(4, 4, 5, 0.45);
+      box-shadow: 0 2px 0 rgba(4, 4, 5, 0.28);
+    }
+    .eq-bar {
+      width: 2.5px;
+      border-radius: 99px;
+      transform-origin: bottom;
+      transform: scaleY(0.35);
+      transition: background-color 0.2s ease;
+    }
+    .chrome-gauge-track.is-charging .eq-bar {
+      animation: eqPulse 0.48s ease-in-out infinite;
+    }
+    .intro-parallax {
+      will-change: transform;
+      transition: transform 0.18s ease-out;
+    }
+
+    /* Custom subtle caret */
+    @keyframes caretBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    .caret-blink { animation: caretBlink 1.05s infinite; }
+
+    /* Media Card Hover */
+    .work-media-zoom { transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease; }
+    .work-section:hover .work-media-zoom { transform: scale(1.035); }
+  </style>
+</head>
+<body class="bg-ink text-paper selection:bg-accent selection:text-ink intro-active">
+
+  <div class="grain"></div>
+  <div id="cursorGlow"></div>
+
+  <!-- ================= TOP HEADER NAVIGATION ================= -->
+  <header class="fixed top-0 left-0 right-0 z-50 h-16 md:h-[70px] glass-bar px-5 md:px-10 flex items-center justify-between">
+    <button onclick="switchView('works')" class="flex items-center gap-2.5 group cursor-pointer focus:outline-none">
+      <span class="w-2 h-2 rounded-full bg-accent shadow-[0_0_10px_#CCFF00] transition-transform group-hover:scale-125"></span>
+      <span class="font-sans font-bold tracking-tight text-sm md:text-base text-white">soobbi_studio</span>
+    </button>
+
+    <nav class="hidden md:flex items-center gap-10 font-mono text-[11px] uppercase tracking-[0.22em]">
+      <button onclick="switchView('works')" id="navWorks" class="text-white font-semibold hover:text-accent transition-colors cursor-pointer">WORKS</button>
+      <button onclick="switchView('about')" id="navAbout" class="text-ash hover:text-white transition-colors cursor-pointer">ABOUT</button>
+      <button onclick="switchView('contact')" id="navContact" class="text-ash hover:text-white transition-colors cursor-pointer flex items-center gap-1.5">
+        <span>CONTACT</span>
+        <span id="contactBadge" class="hidden px-1.5 py-0.5 bg-accent text-ink text-[9px] font-bold rounded-full leading-none">0</span>
+      </button>
+    </nav>
+
+    <div class="flex items-center gap-4">
+      <button onclick="openAdminLogin()" class="font-mono text-[10px] md:text-[11px] uppercase tracking-[0.18em] px-3 py-1.5 border border-white/15 hover:border-accent hover:text-accent transition-all cursor-pointer flex items-center gap-2 bg-white/[0.02]">
+        <span>ADMIN</span>
+        <span class="text-accent">+</span>
+      </button>
+      <!-- Reference 4-point star sparkle -->
+      <svg class="hidden sm:block w-5 h-5 text-white/90" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 0 L13.4 10.6 L24 12 L13.4 13.4 L12 24 L10.6 13.4 L0 12 L10.6 10.6 Z"/>
+      </svg>
+      <button onclick="toggleMobileMenu()" class="md:hidden font-mono text-[10px] uppercase px-2.5 py-1.5 border border-white/20 text-white">MENU</button>
+    </div>
+  </header>
+
+  <!-- MOBILE MENU OVERLAY -->
+  <div id="mobileMenu" class="fixed inset-0 z-[55] bg-ink/96 backdrop-blur-2xl hidden flex flex-col items-center justify-center gap-8 font-mono text-sm uppercase tracking-[0.25em]">
+    <button onclick="switchView('works'); toggleMobileMenu();" class="text-white hover:text-accent">WORKS</button>
+    <button onclick="switchView('about'); toggleMobileMenu();" class="text-white hover:text-accent">ABOUT</button>
+    <button onclick="switchView('contact'); toggleMobileMenu();" class="text-white hover:text-accent">CONTACT</button>
+    <button onclick="openAdminLogin(); toggleMobileMenu();" class="text-accent border border-accent/40 px-5 py-2.5">ADMIN CMS</button>
+    <button onclick="toggleMobileMenu()" class="absolute top-5 right-5 p-3 text-ash hover:text-white text-xs">✕ CLOSE</button>
+  </div>
+
+  <!-- ================= ENTRY INTRO (BESPOKE ACID-GLASS × LIQUID CHROME GATE) ================= -->
+  <div id="entryIntro" class="fixed inset-0 z-[70] w-screen h-screen bg-[#040405] text-paper flex flex-col justify-between overflow-hidden select-none p-6 sm:p-10 scan-grid">
+    <!-- Atmospheric chrome + reactive acid charge aura -->
+    <div id="introChargeAura" class="absolute inset-0 pointer-events-none transition-transform duration-200" style="background: radial-gradient(circle at 50% 47%, rgba(195,205,255,0.11) 0%, rgba(204,255,0,0.035) 36%, transparent 68%);"></div>
+
+    <!-- Rotating Y2K optical radar rings behind centerpiece -->
+    <div class="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
+      <svg class="w-[560px] sm:w-[760px] md:w-[920px] h-auto opacity-30" viewBox="0 0 800 800" fill="none">
+        <circle cx="400" cy="400" r="320" stroke="rgba(255,255,255,0.14)" stroke-width="1" stroke-dasharray="4 10" class="intro-radar-spin" />
+        <circle cx="400" cy="400" r="245" stroke="rgba(204,255,0,0.18)" stroke-width="1" stroke-dasharray="60 220" class="intro-radar-spin-rev" />
+        <line x1="400" y1="44" x2="400" y2="76" stroke="rgba(255,255,255,0.28)" stroke-width="1" />
+        <line x1="400" y1="724" x2="400" y2="756" stroke="rgba(255,255,255,0.28)" stroke-width="1" />
+        <line x1="44" y1="400" x2="76" y2="400" stroke="rgba(255,255,255,0.28)" stroke-width="1" />
+        <line x1="724" y1="400" x2="756" y2="400" stroke="rgba(255,255,255,0.28)" stroke-width="1" />
+      </svg>
+    </div>
+
+    <!-- Top telemetry -->
+    <div class="relative z-20 flex items-center justify-between font-mono text-[10px] sm:text-[11px] tracking-[0.22em] uppercase text-ash border-b border-white/10 pb-4">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-accent shadow-[0_0_12px_#CCFF00] animate-pulse"></span>
+        <span class="text-white/90">SOOBBI_STUDIO // ARCHIVE OS</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <span class="hidden sm:inline">3D · FILM · VFX · IMAGE</span>
+        <span class="text-white/80">SEOUL, KR</span>
+        <span class="text-accent">✦</span>
+      </div>
+    </div>
+
+    <!-- Bespoke 3D Acid-Glass & Liquid-Chrome Floating Constellation (Zero Photo Boxes) -->
+    <div class="relative z-10 flex-1 flex items-center justify-center">
+      <!-- Top-Left: Liquid Chrome Cybersigilism Star-Ring -->
+      <div class="intro-parallax hidden md:block absolute left-[2%] lg:left-[5%] xl:left-[7%] top-[14%] lg:top-[15%] w-44 lg:w-56 xl:w-64 pointer-events-none z-10" data-intro-depth="0.9">
+        <div class="float-b" style="--rot: -12deg;">
+          <img src="./assets/v1-chrome-sigil.png" alt="3D liquid chrome cybersigilism sculpture" class="glass-render w-full h-auto opacity-95" />
+        </div>
+      </div>
+
+      <!-- Bottom-Left: Translucent Glass & Chrome Y2K Camcorder -->
+      <div class="intro-parallax hidden lg:block absolute left-[7%] xl:left-[10%] bottom-[6%] xl:bottom-[8%] w-36 xl:w-44 pointer-events-none z-10" data-intro-depth="1.15">
+        <div class="float-c" style="--rot: 10deg;">
+          <img src="./assets/v1-glass-cam.png" alt="3D translucent crystal glass camcorder" class="glass-render w-full h-auto opacity-90" />
+        </div>
+      </div>
+
+      <!-- Top-Right: Translucent 3D Crystal Star (cleanly clear of center text) -->
+      <div class="intro-parallax hidden sm:block absolute right-[4%] lg:right-[9%] xl:right-[11%] top-[8%] lg:top-[10%] w-28 sm:w-32 lg:w-40 pointer-events-none z-10" data-intro-depth="1.2">
+        <div class="float-a" style="--rot: 16deg;">
+          <img src="./assets/glass-star.png" alt="3D translucent crystal star" class="glass-render w-full h-auto opacity-95" />
+        </div>
+      </div>
+
+      <!-- Bottom-Right: Molten Chrome Ferrofluid Glass Orb -->
+      <div class="intro-parallax hidden md:block absolute right-[3%] lg:right-[6%] xl:right-[8%] bottom-[7%] lg:bottom-[9%] w-40 lg:w-52 xl:w-56 pointer-events-none z-10" data-intro-depth="0.95">
+        <div class="float-a" style="--rot: -8deg;">
+          <img src="./assets/v1-ferro-orb.png" alt="3D molten chrome ferrofluid glass orb" class="glass-render w-full h-auto opacity-95" />
+        </div>
+      </div>
+
+      <!-- Subtle floating coordinate chips -->
+      <div class="hidden xl:flex flex-col gap-1 absolute left-[6%] bottom-[35%] font-mono text-[9px] tracking-[0.24em] text-white/35 uppercase pointer-events-none">
+        <span>37.5665° N · 126.9780° E</span>
+        <span class="text-accent/60">ACID_CHROME // NODE.01</span>
+      </div>
+      <div class="hidden xl:flex flex-col items-end gap-1 absolute right-[6%] top-[44%] font-mono text-[9px] tracking-[0.24em] text-white/35 uppercase pointer-events-none">
+        <span>OPTICAL_FIELD · 60FPS</span>
+        <span class="text-white/50">ARCHIVE_2026</span>
+      </div>
+
+      <!-- Centerpiece Chrome Wordmark + Orbital Ring STRICTLY BEHIND Text + Custom Hold Console -->
+      <div class="relative z-20 flex flex-col items-center text-center max-w-2xl w-full px-4">
+        <!-- Acid star accent left -->
+        <svg class="w-7 h-7 text-accent star-pulse absolute -left-2 sm:-left-10 top-[34%] pointer-events-none drop-shadow-[0_0_16px_rgba(204,255,0,0.55)]" viewBox="0 0 60 60" fill="currentColor">
+          <path d="M30 0 Q32 28 60 30 Q32 32 30 60 Q28 32 0 30 Q28 28 30 0 Z"/>
+        </svg>
+
+        <div class="font-mono text-[10px] tracking-[0.34em] uppercase text-ash mb-5 flex items-center gap-3 relative z-20">
+          <span class="w-6 h-px bg-white/25"></span>
+          <span>A CREATIVE STUDIO FOR VISUAL STORYTELLING</span>
+          <span class="w-6 h-px bg-white/25"></span>
+        </div>
+
+        <!-- Iconic staggered italic chrome logo — Orbital ring on z-0 BEHIND z-20 wordmark -->
+        <div class="relative py-2 select-none">
+          <svg class="absolute -inset-x-12 sm:-inset-x-20 -inset-y-8 w-[calc(100%+6rem)] sm:w-[calc(100%+10rem)] h-[calc(100%+4rem)] pointer-events-none overflow-visible z-0" viewBox="0 0 640 240" fill="none">
+            <defs>
+              <linearGradient id="introOrbitGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.18"/>
+                <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+                <stop offset="100%" stop-color="#CCFF00" stop-opacity="0.88"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="320" cy="122" rx="276" ry="64" transform="rotate(-17 320 122)" stroke="url(#introOrbitGrad)" stroke-width="1.4" />
+            <ellipse cx="320" cy="122" rx="276" ry="64" transform="rotate(-17 320 122)" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-dasharray="60 1240" style="animation: dashOrbit 6s linear infinite;" />
+            <!-- Reactive Acid-Lime Charge Ring synced with Spacebar hold (0 -> 100%) -->
+            <ellipse id="introOrbitCharge" cx="320" cy="122" rx="276" ry="64" transform="rotate(-17 320 122)" stroke="#CCFF00" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="1320" stroke-dashoffset="1320" style="filter: drop-shadow(0 0 10px rgba(204,255,0,0.85)); transition: stroke-dashoffset 0.04s linear;" />
+            <path d="M424 22 L426.4 37.6 L442 40 L426.4 42.4 L424 58 L421.6 42.4 L406 40 L421.6 37.6 Z" fill="#FFFFFF" style="filter: drop-shadow(0 0 10px rgba(255,255,255,0.9));"/>
+          </svg>
+          <div class="relative z-20 soobbi-wordmark text-[15vw] sm:text-[98px] md:text-[118px] pr-8 sm:pr-16">soobbi</div>
+          <div class="relative z-20 soobbi-wordmark text-[15vw] sm:text-[98px] md:text-[118px] pl-10 sm:pl-24 -mt-2 sm:-mt-3">studio</div>
+        </div>
+
+        <!-- Redesigned Acid-Glass × Liquid-Chrome Spacebar Hold Gauge -->
+        <div class="mt-9 w-full max-w-[430px] flex flex-col items-center gap-3 relative z-20">
+          <!-- Top HUD telemetry strip -->
+          <div class="w-full px-3 flex items-center justify-between font-mono text-[10px] tracking-[0.22em] uppercase">
+            <div class="flex items-center gap-2 text-white/75">
+              <span id="introLedDot" class="w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_10px_#CCFF00]"></span>
+              <span id="introStatusText">GATE LOCKED // HOLD TO ACCESS</span>
+            </div>
+            <span id="introPercent" class="text-accent font-bold text-xs tabular-nums tracking-[0.14em] drop-shadow-[0_0_10px_rgba(204,255,0,0.45)]">00%</span>
+          </div>
+
+          <!-- Liquid-Chrome Glass Pill Button (Dual-Layer Pixel-Exact Contrast Inversion) -->
+          <button
+            id="introBtn"
+            type="button"
+            class="chrome-gauge-track group w-full h-[62px] overflow-hidden cursor-pointer focus:outline-none focus-visible:border-accent"
+          >
+            <!-- Subtle glass top sheen -->
+            <div class="pointer-events-none absolute inset-x-4 top-[1px] h-[42%] rounded-full bg-gradient-to-b from-white/15 to-transparent z-[1]"></div>
+            <!-- Precision optical scale ticks -->
+            <div class="chrome-gauge-ruler pointer-events-none absolute inset-x-5 bottom-0 h-3.5 opacity-60 z-[2]"></div>
+            <!-- Animated Liquid Acid-Lime Plasma Progress Fill -->
+            <div id="introProgressBar" class="chrome-gauge-fill absolute inset-y-0 left-0 w-0 rounded-full transition-none z-[3]"></div>
+
+            <!-- Base Layer (White-on-Obsidian over uncharged area) -->
+            <div class="relative z-10 h-full px-4 sm:px-5 flex items-center justify-between gap-3 pointer-events-none">
+              <div class="flex items-center gap-3">
+                <kbd id="introKeycap" class="chrome-keycap">SPACE</kbd>
+                <span id="introBtnLabel" class="font-mono text-[11px] sm:text-xs tracking-[0.2em] uppercase font-semibold text-white group-hover:text-accent transition-colors">HOLD OR CLICK</span>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <div class="flex items-end gap-[3px] h-3.5" aria-hidden="true">
+                  <span class="eq-bar h-2 bg-accent" style="animation-delay: 0s;"></span>
+                  <span class="eq-bar h-3.5 bg-accent" style="animation-delay: 0.12s;"></span>
+                  <span class="eq-bar h-2.5 bg-accent" style="animation-delay: 0.24s;"></span>
+                  <span class="eq-bar h-3 bg-accent" style="animation-delay: 0.36s;"></span>
+                </div>
+                <span class="w-8 h-8 rounded-full border border-white/25 bg-white/10 flex items-center justify-center font-mono text-xs text-white group-hover:border-accent group-hover:text-accent transition-all">↗</span>
+              </div>
+            </div>
+
+            <!-- Clipped High-Contrast Layer (Obsidian-on-Acid strictly inside the filled wave!) -->
+            <div id="introInkOverlay" class="absolute inset-0 z-20 h-full px-4 sm:px-5 flex items-center justify-between gap-3 pointer-events-none" style="clip-path: inset(0 100% 0 0);" aria-hidden="true">
+              <div class="flex items-center gap-3">
+                <kbd id="introKeycapInk" class="chrome-keycap on-acid">SPACE</kbd>
+                <span id="introBtnLabelInk" class="font-mono text-[11px] sm:text-xs tracking-[0.2em] uppercase font-bold text-[#040405]">HOLD OR CLICK</span>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <div class="flex items-end gap-[3px] h-3.5">
+                  <span class="eq-bar h-2 bg-[#040405]" style="animation-delay: 0s;"></span>
+                  <span class="eq-bar h-3.5 bg-[#040405]" style="animation-delay: 0.12s;"></span>
+                  <span class="eq-bar h-2.5 bg-[#040405]" style="animation-delay: 0.24s;"></span>
+                  <span class="eq-bar h-3 bg-[#040405]" style="animation-delay: 0.36s;"></span>
+                </div>
+                <span class="w-8 h-8 rounded-full border border-[#040405]/40 bg-[#040405]/15 flex items-center justify-center font-mono text-xs font-bold text-[#040405]">↗</span>
+              </div>
+            </div>
+          </button>
+
+          <div class="font-mono text-[9.5px] tracking-[0.22em] text-ash/90 uppercase whitespace-nowrap">
+            HOLD [ SPACE ] · CLICK CAPSULE · ENTER ARCHIVE
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom bar -->
+    <div class="relative z-20 flex items-center justify-between font-mono text-[10px] sm:text-[11px] tracking-[0.22em] uppercase text-ash border-t border-white/10 pt-4">
+      <div class="flex items-center gap-3">
+        <span>VER.01 // ACID GLASS</span>
+        <span class="hidden sm:inline text-white/30">|</span>
+        <span class="hidden sm:inline">PORTFOLIO 2026</span>
+      </div>
+      <button id="introSkipBtn" type="button" class="text-white/80 hover:text-accent transition-colors cursor-pointer flex items-center gap-2">
+        <span>SKIP INTRO</span>
+        <span>→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= VIEW 1: WORKS (FLOATING Y2K HERO + SEAMLESS SCROLL ARCHIVE) ================= -->
+  <main id="viewWorks" class="w-full relative z-10">
+
+    <!-- HERO SECTION — Sculptural Acid-Glass & Liquid-Chrome Interactive Stage -->
+    <section id="worksMainIntro" class="relative w-full min-h-screen h-screen max-h-[1120px] overflow-hidden flex items-center justify-center select-none bg-[#040405] pt-16">
+      <!-- Subtle vignette & radial ambient field -->
+      <div class="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_52%_48%,rgba(165,175,230,0.095)_0%,rgba(204,255,0,0.02)_36%,rgba(4,4,5,0)_64%)]"></div>
+
+      <!-- 1. TOP-LEFT COPY -->
+      <div class="hero-stagger parallax-item absolute left-6 sm:left-12 lg:left-[8%] top-[14%] sm:top-[16%] z-20" data-depth="0.28" style="transition-delay: 0.08s;">
+        <p class="font-sans text-xs sm:text-sm md:text-[15px] text-white/85 leading-snug tracking-tight font-light">
+          a creative studio<br />
+          for visual storytelling.<span class="inline-block w-[1.5px] h-3.5 bg-white ml-1 align-middle caret-blink"></span>
+        </p>
+      </div>
+
+      <!-- Subtle left small 4-point star -->
+      <div class="hero-stagger parallax-item absolute left-[17%] top-[27%] pointer-events-none z-10" data-depth="0.5" style="transition-delay: 0.12s;">
+        <svg class="w-4 h-4 text-white/60 star-pulse" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 0 L13.4 10.6 L24 12 L13.4 13.4 L12 24 L10.6 13.4 L0 12 L10.6 10.6 Z"/>
+        </svg>
+      </div>
+
+      <!-- 2. MID-LEFT 3D TRANSLUCENT GLASS & CHROME Y2K CAMCORDER -->
+      <div class="hero-stagger parallax-item hidden sm:block absolute left-[1%] md:left-[2%] lg:left-[3%] top-[28%] sm:top-[29%] w-36 md:w-48 lg:w-[235px] z-10 pointer-events-auto" data-depth="0.72" style="transition-delay: 0.16s;">
+        <div class="float-b" style="--rot: -10deg;">
+          <img src="./assets/v1-glass-cam.png" alt="3D translucent crystal glass and chrome Y2K camcorder" class="glass-render w-full h-auto" />
+        </div>
+      </div>
+
+      <!-- 3. BOTTOM-LEFT ACID LIME STAR + 3D GLASS BUNNY -->
+      <div class="hero-stagger parallax-item absolute -left-8 sm:left-[0%] md:left-[2%] -bottom-6 sm:-bottom-4 md:-bottom-4 w-52 sm:w-64 md:w-[310px] lg:w-[355px] z-30 pointer-events-auto" data-depth="1.15" style="transition-delay: 0.22s;">
+        <!-- Neon Acid-Lime 4-point star behind bunny -->
+        <svg class="absolute -left-2 top-[22%] w-28 sm:w-36 h-28 sm:h-36 text-accent star-pulse pointer-events-none drop-shadow-[0_0_24px_rgba(204,255,0,0.45)]" viewBox="0 0 100 100" fill="currentColor">
+          <path d="M50 0 Q53 45 100 50 Q53 55 50 100 Q47 55 0 50 Q47 45 50 0 Z"/>
+        </svg>
+        <div class="float-c relative" style="--rot: -14deg;">
+          <img src="./assets/glass-bunny.png" alt="3D translucent glass bunny mascot" class="glass-render w-full h-auto" />
+        </div>
+      </div>
+
+      <!-- 4. MID-RIGHT 3D LIQUID CHROME CYBERSIGILISM STAR-RING -->
+      <div class="hero-stagger parallax-item absolute -right-6 sm:right-[2%] md:right-[3%] lg:right-[4%] top-[16%] sm:top-[17%] w-40 sm:w-52 md:w-64 lg:w-[275px] z-10 pointer-events-auto" data-depth="0.68" style="transition-delay: 0.18s;">
+        <div class="float-b" style="--rot: 10deg;">
+          <img src="./assets/v1-chrome-sigil.png" alt="3D liquid silver chrome cybersigilism sculpture" class="glass-render w-full h-auto" />
+        </div>
+      </div>
+
+      <!-- 5. TOP-RIGHT 3D LIQUID CRYSTAL STAR (cleanly balanced above wordmark) -->
+      <div class="hero-stagger parallax-item absolute right-[18%] sm:right-[23%] md:right-[24%] lg:right-[25%] top-[7%] sm:top-[8%] w-28 sm:w-40 md:w-44 lg:w-[195px] z-30 pointer-events-auto" data-depth="1.18" style="transition-delay: 0.25s;">
+        <div class="float-a" style="--rot: 14deg;">
+          <img src="./assets/glass-star.png" alt="3D liquid crystal star" class="glass-render w-full h-auto" />
+        </div>
+      </div>
+
+      <!-- 6. CENTERPIECE — SOOBBI STUDIO METALLIC LOGO (z-20) IN FRONT OF ORBITAL RING (z-0) + PIXEL CURSOR -->
+      <div class="hero-stagger parallax-item relative z-20 flex flex-col items-center justify-center px-4 -mt-6 sm:-mt-4" data-depth="0.45" style="transition-delay: 0.14s;">
+        <div class="relative inline-block">
+          <!-- Sweeping diagonal orbital ring STRICTLY BEHIND wordmark (z-0) -->
+          <svg class="absolute -inset-x-10 sm:-inset-x-20 -inset-y-8 sm:-inset-y-12 w-[calc(100%+5rem)] sm:w-[calc(100%+10rem)] h-[calc(100%+4rem)] sm:h-[calc(100%+6rem)] pointer-events-none overflow-visible z-0" viewBox="0 0 820 340" fill="none">
+            <defs>
+              <linearGradient id="orbitGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+                <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.88"/>
+                <stop offset="100%" stop-color="#CCFF00" stop-opacity="0.9"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="400" cy="175" rx="345" ry="78" transform="rotate(-22 400 175)" stroke="url(#orbitGrad)" stroke-width="2" />
+            <ellipse cx="400" cy="175" rx="345" ry="78" transform="rotate(-22 400 175)" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-dasharray="95 1105" style="animation: dashOrbit 5.5s linear infinite;" />
+            <!-- Gleaming 4-point star at outer upper orbit peak -->
+            <path d="M474 26 L477.5 50.5 L502 54 L477.5 57.5 L474 82 L470.5 57.5 L446 54 L470.5 50.5 Z" fill="#FFFFFF" class="drop-shadow-[0_0_12px_rgba(255,255,255,0.9)]"/>
+          </svg>
+
+          <!-- Staggered italic bold display title STRICTLY IN FRONT (z-20) -->
+          <h1 class="relative z-20 m-0 flex flex-col select-none">
+            <span class="soobbi-wordmark text-[17.5vw] sm:text-[13.5vw] lg:text-[138px] xl:text-[164px] -ml-4 sm:-ml-16 md:-ml-24">soobbi</span>
+            <span class="soobbi-wordmark text-[17.5vw] sm:text-[13.5vw] lg:text-[138px] xl:text-[164px] ml-8 sm:ml-24 md:ml-36 -mt-2 sm:-mt-5">studio</span>
+          </h1>
+
+          <!-- Crisp Retro Pixel Cursor perched on bottom-right 'o' -->
+          <svg class="cursor-bob absolute -right-2 sm:right-2 md:right-4 -bottom-6 sm:-bottom-8 w-12 sm:w-16 md:w-[74px] h-auto z-30 drop-shadow-[0_10px_22px_rgba(0,0,0,0.9)]" viewBox="0 0 40 48" fill="none">
+            <path d="M4 3 L34 25 L21 27 L27 41 L20 44 L14 30 L5 37 Z" fill="#08080A" stroke="#F4F4F6" stroke-width="2.6" stroke-linejoin="miter"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 7. BOTTOM-CENTER 3D MOLTEN CHROME FERROFLUID GLASS ORB -->
+      <div class="hero-stagger parallax-item hidden md:block absolute left-[42%] lg:left-[44%] bottom-[2%] lg:bottom-[3%] w-36 lg:w-[185px] z-10 pointer-events-auto" data-depth="0.64" style="transition-delay: 0.28s;">
+        <div class="float-c" style="--rot: -6deg;">
+          <img src="./assets/v1-ferro-orb.png" alt="3D molten chrome ferrofluid glass orb" class="glass-render w-full h-auto" />
+        </div>
+      </div>
+
+      <!-- 8. ACID-LIME TECHNICAL CROSSHAIR -->
+      <svg class="hero-stagger parallax-item hidden sm:block absolute right-[28%] lg:right-[30%] bottom-[17%] w-10 h-10 text-accent/85 pointer-events-none z-20" data-depth="0.7" viewBox="0 0 40 40" fill="none" style="transition-delay: 0.3s;">
+        <line x1="20" y1="2" x2="20" y2="38" stroke="currentColor" stroke-width="1.2"/>
+        <line x1="2" y1="20" x2="38" y2="20" stroke="currentColor" stroke-width="1.2"/>
+      </svg>
+
+      <!-- 9. RIGHT METADATA BLOCK + JUMP ARROW -->
+      <div class="hero-stagger parallax-item hidden md:flex items-end gap-3 absolute right-6 lg:right-[5.5%] top-[58%] z-30" data-depth="0.35" style="transition-delay: 0.24s;">
+        <div class="font-mono text-[9px] lg:text-[10px] tracking-[0.16em] text-white/85 text-right leading-relaxed border-b border-white/25 pb-2 bg-ink/40 backdrop-blur-sm px-2 pt-1">
+          <div>— 3D / GRAPHIC / FILM / IMAGE</div>
+          <div class="text-white font-semibold">PORTFOLIO BY SOOBBI</div>
+        </div>
+        <button onclick="scrollToWorks()" title="작품 아카이브로 이동" class="w-8 h-8 border border-white/35 bg-ink/60 hover:border-accent hover:bg-accent hover:text-ink text-white flex items-center justify-center transition-all cursor-pointer font-mono text-xs">
+          ↗
+        </button>
+      </div>
+
+      <!-- 10. BOTTOM-RIGHT LIVE 3D WIREFRAME ELLIPSOID GLOBE (Canvas 2D 60fps) -->
+      <div class="hero-stagger parallax-item absolute -right-12 sm:right-[-2%] lg:right-[1%] bottom-[6%] sm:bottom-[8%] w-56 sm:w-72 md:w-80 lg:w-[360px] h-40 sm:h-48 md:h-56 z-15 pointer-events-none" data-depth="0.9" style="transition-delay: 0.26s;">
+        <canvas id="wireGlobeCanvas" class="w-full h-full"></canvas>
+      </div>
+
+      <!-- 11. BOTTOM-LEFT SCROLL DOWN CUE -->
+      <button onclick="scrollToWorks()" class="hero-stagger absolute left-6 sm:left-10 bottom-6 sm:bottom-8 z-40 flex items-center gap-3 font-mono text-[10px] tracking-[0.24em] text-white/90 hover:text-accent transition-colors cursor-pointer group bg-ink/55 backdrop-blur-sm px-2.5 py-1.5 border border-white/10" style="transition-delay: 0.34s;">
+        <span>SCROLL DOWN</span>
+        <span class="w-16 sm:w-24 h-px bg-white/35 relative overflow-hidden inline-block">
+          <span class="absolute inset-y-0 left-0 w-1/2 bg-accent transition-transform duration-500 group-hover:translate-x-full"></span>
+        </span>
+        <span class="text-accent text-xs animate-bounce">↓</span>
+      </button>
+
+      <!-- 12. BOTTOM-RIGHT PORTFOLIO BADGE WITH HAZARD STRIPES -->
+      <div class="hero-stagger absolute right-5 sm:right-10 bottom-5 sm:bottom-7 z-30 w-44 sm:w-56" style="transition-delay: 0.34s;">
+        <div class="border border-white/30 bg-ink/75 backdrop-blur-md px-3.5 py-2.5 flex items-center justify-between">
+          <div class="font-mono text-[9px] sm:text-[10px] tracking-[0.16em] leading-snug">
+            <div class="text-white font-semibold">SOOBBI_STUDIO</div>
+            <div class="text-ash">PORTFOLIO 2026</div>
+          </div>
+          <svg class="w-4 h-4 text-white/90 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 0 L13.4 10.6 L24 12 L13.4 13.4 L12 24 L10.6 13.4 L0 12 L10.6 10.6 Z"/>
+          </svg>
+        </div>
+        <div class="hazard-ticks mt-1.5 w-24 ml-auto"></div>
+      </div>
+
+      <!-- Smooth bottom gradient blend into archive posts -->
+      <div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#040405] via-[#040405]/70 to-transparent pointer-events-none z-20"></div>
+    </section>
+
+    <!-- ================= NATURAL SCROLL-INTO-WORKS ARCHIVE ================= -->
+    <section id="worksArchiveSection" class="relative w-full bg-[#040405] border-t border-white/10">
+      <!-- Sticky Archive Toolbar -->
+      <div class="sticky top-16 md:top-[70px] z-30 glass-bar px-5 md:px-10 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em]">
+          <span class="w-1.5 h-1.5 rounded-full bg-accent"></span>
+          <span class="text-white font-semibold">ARCHIVE FEED</span>
+          <span id="worksVisibleCount" class="text-ash">(00)</span>
+        </div>
+
+        <div id="worksFilterBar" class="flex items-center gap-1.5 overflow-x-auto font-mono text-[10px] uppercase tracking-[0.16em]">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <div class="flex items-center gap-1.5 font-mono text-[10px]">
+          <button id="layoutReelBtn" onclick="setWorksLayout('reel')" class="px-2.5 py-1 border border-accent bg-accent text-ink font-bold cursor-pointer">REEL</button>
+          <button id="layoutGridBtn" onclick="setWorksLayout('grid')" class="px-2.5 py-1 border border-white/20 text-ash hover:text-white cursor-pointer">GRID</button>
+        </div>
+      </div>
+
+      <!-- Dynamic Works Feed (Videos & Images) -->
+      <div id="worksScrollContainer" class="w-full"></div>
+
+      <!-- Archive Footer -->
+      <footer class="border-t border-white/10 px-6 md:px-12 py-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-mono text-[11px] text-ash">
+        <div class="flex items-center gap-3">
+          <span class="text-white font-semibold">soobbi_studio</span>
+          <span>// AI · VFX · FILM · IMAGE ARCHIVE</span>
+        </div>
+        <div class="flex items-center gap-6">
+          <button onclick="scrollToTopSmooth()" class="hover:text-accent transition-colors cursor-pointer">BACK TO TOP ↑</button>
+          <button onclick="switchView('contact')" class="text-accent hover:underline cursor-pointer">START A PROJECT →</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ================= VIEW 2: ABOUT ================= -->
+  <section id="viewAbout" class="hidden pt-28 pb-24 px-6 md:px-12 max-w-6xl mx-auto min-h-screen relative z-10">
+    <div class="border-b border-white/15 pb-7 mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <div>
+        <span class="font-mono text-[11px] text-accent tracking-[0.25em] uppercase">02 // ARTIST DOSSIER &amp; PROFILE</span>
+        <h2 id="aboutTitle" class="font-display text-4xl md:text-6xl font-extrabold tracking-tight mt-2 text-white">soobbi_studio</h2>
+      </div>
+      <button onclick="switchView('contact')" class="px-6 py-3.5 bg-accent text-ink font-mono text-xs uppercase tracking-[0.18em] hover:opacity-90 transition-all cursor-pointer font-bold self-start md:self-auto">
+        [ 협업 및 프로젝트 문의 → ]
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <div class="lg:col-span-7 space-y-10">
+        <div>
+          <h3 class="font-mono text-[11px] text-ash uppercase tracking-[0.22em] mb-4">01 // ARTISTIC MANIFESTO</h3>
+          <blockquote id="aboutManifesto" class="font-display text-2xl md:text-3xl font-bold leading-snug tracking-tight border-l-2 border-accent pl-6 text-white/95"></blockquote>
+        </div>
+        <div>
+          <h3 class="font-mono text-[11px] text-ash uppercase tracking-[0.22em] mb-4">02 // BIOGRAPHY &amp; PRACTICE</h3>
+          <p id="aboutBio" class="text-base text-ash leading-relaxed whitespace-pre-line"></p>
+        </div>
+        <div>
+          <h3 class="font-mono text-[11px] text-ash uppercase tracking-[0.22em] mb-4">03 // CREATIVE DISCIPLINES</h3>
+          <div id="aboutDisciplines" class="flex flex-wrap gap-2 font-mono text-xs"></div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 space-y-6">
+        <div class="os-window">
+          <div class="os-titlebar">
+            <span>DOSSIER_SCREENINGS.LOG</span>
+            <span>_ □ ×</span>
+          </div>
+          <div class="p-7 space-y-6 bg-[#0a0a0e]">
+            <div class="font-mono text-[11px] text-ash uppercase tracking-widest border-b border-white/10 pb-3 flex justify-between">
+              <span>SELECTED SCREENINGS</span>
+              <span class="text-accent">2023—2026</span>
+            </div>
+            <div id="aboutScreenings" class="space-y-4 font-mono text-xs text-white/90"></div>
+            <div class="pt-4 border-t border-white/10 font-mono text-xs">
+              <div class="text-ash mb-1 text-[10px]">DIRECT INQUIRY</div>
+              <div id="aboutEmail" class="font-bold text-accent text-sm">hello@soobbi-studio.com</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= VIEW 3: CONTACT ================= -->
+  <section id="viewContact" class="hidden pt-28 pb-24 px-6 md:px-12 max-w-4xl mx-auto min-h-screen relative z-10">
+    <div class="border-b border-white/15 pb-7 mb-10">
+      <span class="font-mono text-[11px] text-accent tracking-[0.25em] uppercase">03 // DIRECT TRANSMISSION</span>
+      <h2 class="font-display text-4xl md:text-5xl font-extrabold tracking-tight mt-2 text-white">작가와 메세지 나누기</h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-10">
+      <div class="md:col-span-5 space-y-6">
+        <p class="text-sm text-ash leading-relaxed">
+          AI &amp; VFX 영상 의뢰, 전시·상영 협업, 비주얼 디렉팅 또는 포트폴리오 피드백을 남겨주세요. 작성하신 메세지는 관리자 인박스에 저장됩니다.
+        </p>
+        <div class="os-window">
+          <div class="os-titlebar">
+            <span>CONTACT_NODE</span>
+            <span>_ □ ×</span>
+          </div>
+          <div class="p-5 space-y-4 font-mono text-xs bg-[#0a0a0e]">
+            <div>
+              <div class="text-[10px] text-ash uppercase mb-1">DIRECT EMAIL</div>
+              <div id="contactEmailDisplay" class="font-semibold text-sm text-accent">hello@soobbi-studio.com</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-ash uppercase mb-1">BASE</div>
+              <div class="text-white/90">SEOUL, SOUTH KOREA (UTC+9)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="md:col-span-7">
+        <form id="messageForm" onsubmit="submitVisitorMessage(event)" class="border border-white/15 p-7 bg-surface/60 backdrop-blur-md space-y-5">
+          <div>
+            <label class="block font-mono text-[11px] uppercase text-ash mb-1.5">01 // YOUR NAME *</label>
+            <input id="msgName" type="text" required placeholder="성함 또는 기업명" class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+          </div>
+          <div>
+            <label class="block font-mono text-[11px] uppercase text-ash mb-1.5">02 // EMAIL ADDRESS *</label>
+            <input id="msgEmail" type="email" required placeholder="name@example.com" class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+          </div>
+          <div>
+            <label class="block font-mono text-[11px] uppercase text-ash mb-1.5">03 // SUBJECT</label>
+            <input id="msgSubject" type="text" placeholder="프로젝트 협업 문의 등" class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+          </div>
+          <div>
+            <label class="block font-mono text-[11px] uppercase text-ash mb-1.5">04 // MESSAGE *</label>
+            <textarea id="msgBody" rows="5" required placeholder="메세지 내용을 입력하세요..." class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent"></textarea>
+          </div>
+          <button type="submit" class="w-full py-4 bg-accent text-ink font-mono text-xs uppercase tracking-[0.2em] hover:opacity-90 transition-all cursor-pointer font-bold">
+            [ 작가에게 메세지 전송 → ]
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= VIEW 4: ADMIN CMS (VIDEO + IMAGE SUPPORT) ================= -->
+  <section id="viewAdmin" class="hidden pt-28 pb-24 px-6 md:px-12 max-w-7xl mx-auto min-h-screen relative z-10">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/15 pb-6 mb-8">
+      <div>
+        <div class="flex items-center gap-2 font-mono text-[11px] text-accent uppercase tracking-[0.2em] mb-1">
+          <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
+          <span>CURATOR CMS · VIDEO &amp; IMAGE INDEXEDDB PERSISTENCE</span>
+        </div>
+        <h2 class="font-display text-3xl md:text-4xl font-extrabold tracking-tight text-white">soobbi_studio ADMIN</h2>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button onclick="openWorkModal()" class="px-4 py-2.5 bg-accent text-ink font-mono text-xs uppercase tracking-wider hover:opacity-90 cursor-pointer font-bold">
+          + 새 작품 등록 (영상/이미지)
+        </button>
+        <button onclick="resetToDefaultData()" class="px-4 py-2.5 border border-white/15 hover:border-red-500 hover:text-red-400 font-mono text-xs uppercase transition-all cursor-pointer">
+          기본 데이터 복원
+        </button>
+        <button onclick="logoutAdmin()" class="px-4 py-2.5 border border-white/15 hover:border-white font-mono text-xs uppercase transition-all cursor-pointer text-ash">
+          로그아웃
+        </button>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 border-b border-white/15 pb-4 mb-8 font-mono text-xs overflow-x-auto">
+      <button id="adminTabWorks" onclick="switchAdminTab('works')" class="px-4 py-2 border border-accent bg-accent text-ink uppercase cursor-pointer font-bold">
+        01 // 작품 관리 (<span id="adminWorkCount">0</span>)
+      </button>
+      <button id="adminTabAbout" onclick="switchAdminTab('about')" class="px-4 py-2 border border-white/15 hover:border-white uppercase cursor-pointer">
+        02 // 작가 소개 관리
+      </button>
+      <button id="adminTabInbox" onclick="switchAdminTab('inbox')" class="px-4 py-2 border border-white/15 hover:border-white uppercase cursor-pointer flex items-center gap-2">
+        <span>03 // 받은 메세지함</span>
+        <span id="adminInboxBadge" class="hidden px-1.5 py-0.5 bg-accent text-ink text-[10px] font-bold rounded-full leading-none">0</span>
+      </button>
+      <button id="adminTabSettings" onclick="switchAdminTab('settings')" class="px-4 py-2 border border-white/15 hover:border-white uppercase cursor-pointer">
+        04 // 웹사이트 설정
+      </button>
+    </div>
+
+    <!-- Tab 1: Works -->
+    <div id="adminPanelWorks" class="space-y-4">
+      <div class="border border-white/15 bg-surface/50 overflow-hidden">
+        <div class="bg-white/[0.03] px-6 py-3.5 border-b border-white/10 font-mono text-xs uppercase font-bold tracking-wider text-white flex justify-between">
+          <span>등록된 작품 목록 (영상 &amp; 이미지 실시간 연동)</span>
+          <span class="text-ash font-normal">새로고침 후에도 업로드 미디어 유지</span>
+        </div>
+        <div id="adminWorkList" class="divide-y divide-white/10"></div>
+      </div>
+    </div>
+
+    <!-- Tab 2: About -->
+    <div id="adminPanelAbout" class="hidden space-y-6 max-w-3xl">
+      <form onsubmit="saveAboutSettings(event)" class="border border-white/15 p-8 bg-surface/50 space-y-5">
+        <div class="font-mono text-xs uppercase text-accent font-bold tracking-wider border-b border-white/10 pb-2">ABOUT &amp; CONTACT 정보 편집</div>
+        <div>
+          <label class="block font-mono text-xs uppercase text-ash mb-1">스튜디오 / 작가명</label>
+          <input id="editAboutName" type="text" required class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+        </div>
+        <div>
+          <label class="block font-mono text-xs uppercase text-ash mb-1">아티스틱 매니페스토</label>
+          <textarea id="editAboutManifesto" rows="3" required class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent"></textarea>
+        </div>
+        <div>
+          <label class="block font-mono text-xs uppercase text-ash mb-1">작가 소개 (Biography)</label>
+          <textarea id="editAboutBio" rows="5" required class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent"></textarea>
+        </div>
+        <div>
+          <label class="block font-mono text-xs uppercase text-ash mb-1">대표 이메일 (About &amp; Contact 동시 반영)</label>
+          <input id="editAboutEmail" type="email" required class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+        </div>
+        <button type="submit" class="px-6 py-3.5 bg-accent text-ink font-mono text-xs uppercase tracking-wider hover:opacity-90 font-bold cursor-pointer">
+          변경사항 저장
+        </button>
+      </form>
+    </div>
+
+    <!-- Tab 3: Inbox -->
+    <div id="adminPanelInbox" class="hidden space-y-4">
+      <div class="border border-white/15 bg-surface/50 overflow-hidden">
+        <div class="bg-white/[0.03] px-6 py-3.5 border-b border-white/10 font-mono text-xs uppercase font-bold tracking-wider text-white">
+          방문객이 보낸 메세지함
+        </div>
+        <div id="adminInboxList" class="divide-y divide-white/10"></div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Settings (Functional) -->
+    <div id="adminPanelSettings" class="hidden space-y-6 max-w-3xl">
+      <form onsubmit="handleChangePassword(event)" class="border border-white/15 p-8 bg-surface/50 space-y-5">
+        <div class="font-mono text-xs uppercase text-accent font-bold tracking-wider border-b border-white/10 pb-2">관리자 비밀번호 변경</div>
+        <div>
+          <label class="block font-mono text-xs uppercase text-ash mb-1">새 비밀번호 (4자 이상)</label>
+          <input id="newAdminPw" type="password" minlength="4" required placeholder="새 관리자 비밀번호 입력" class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+        </div>
+        <button type="submit" class="px-5 py-3 bg-accent text-ink font-mono text-xs uppercase font-bold cursor-pointer">비밀번호 업데이트</button>
+      </form>
+
+      <div class="border border-white/15 p-8 bg-surface/50 space-y-4 font-mono text-xs text-ash">
+        <div class="text-white font-bold uppercase">데이터 백업 및 시스템 정보</div>
+        <div>스토리지 엔진: <span class="text-accent">LocalStorage + IndexedDB Media Store (v2.0)</span></div>
+        <div class="pt-2 flex flex-wrap gap-3">
+          <button type="button" onclick="SoobbiCore.exportBackup(works, aboutData)" class="px-4 py-2.5 border border-white/25 text-white hover:border-accent hover:text-accent cursor-pointer uppercase">JSON 백업 내보내기</button>
+          <button type="button" onclick="resetToDefaultData()" class="px-4 py-2.5 border border-red-500/40 text-red-400 hover:bg-red-500 hover:text-white cursor-pointer uppercase">초기 샘플 복원</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= WORK CREATE / EDIT MODAL (VIDEO + IMAGE) ================= -->
+  <div id="workModal" class="fixed inset-0 z-[80] hidden flex items-center justify-center p-4">
+    <div onclick="closeWorkModal()" class="absolute inset-0 bg-ink/85 backdrop-blur-md"></div>
+    <div class="relative w-full max-w-2xl bg-surface border border-white/20 shadow-2xl max-h-[90vh] overflow-y-auto p-7 md:p-8 text-paper">
+      <div class="flex items-center justify-between border-b border-white/15 pb-4 mb-6">
+        <h3 id="modalHeading" class="font-display text-xl font-bold tracking-tight text-white">새 작품 등록</h3>
+        <button onclick="closeWorkModal()" class="font-mono text-xs px-2.5 py-1 border border-white/20 hover:border-accent cursor-pointer">[ X ]</button>
+      </div>
+
+      <form id="workForm" onsubmit="saveWorkForm(event)" class="space-y-5">
+        <input type="hidden" id="editWorkId" />
+        <div>
+          <label class="block font-mono text-xs uppercase text-ash mb-1">작품 제목 (Title) *</label>
+          <input id="fieldTitle" type="text" required placeholder="예: 고예일_cut_02_완성.mov 또는 ARTWORK_01.png" class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block font-mono text-xs uppercase text-ash mb-1">미디어 타입 *</label>
+            <select id="fieldMediaType" class="w-full px-3.5 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent">
+              <option value="video">VIDEO (영상)</option>
+              <option value="image">IMAGE (이미지)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-mono text-xs uppercase text-ash mb-1">카테고리 / 장르 *</label>
+            <input id="fieldCategory" type="text" required value="FILM" class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+          </div>
+          <div>
+            <label class="block font-mono text-xs uppercase text-ash mb-1">제작 연도 *</label>
+            <input id="fieldYear" type="text" required value="2026" class="w-full px-4 py-3 bg-ink border border-white/15 text-sm font-mono text-white focus:outline-none focus:border-accent" />
+          </div>
+        </div>
+
+        <div class="p-5 border border-white/15 bg-ink/70 space-y-3">
+          <label class="block font-mono text-xs uppercase text-accent font-bold">영상 또는 이미지 파일 업로드 (.mp4 / .mov / .png / .jpg / .webp)</label>
+          <input id="fieldMediaFile" type="file" accept="video/*,image/*" onchange="handleMediaFileUpload(event)" class="block w-full text-xs font-mono file:mr-4 file:py-2 file:px-4 file:border-0 file:text-xs file:font-bold file:bg-accent file:text-ink hover:file:opacity-90 cursor-pointer text-ash" />
+          <div class="text-[11px] text-ash">또는 외부 미디어 URL 직접 입력:</div>
+          <input id="fieldMediaUrl" type="text" required placeholder="https://... 또는 파일 업로드 시 자동 입력" class="w-full px-3 py-2.5 bg-surface border border-white/15 text-xs font-mono text-white focus:outline-none focus:border-accent" />
+          <p id="uploadStatus" class="font-mono text-xs text-accent hidden"></p>
+          <div id="uploadPreviewWrap" class="hidden pt-2"></div>
+        </div>
+
+        <div>
+          <label class="block font-mono text-xs uppercase text-ash mb-1">작품 설명 (Description) *</label>
+          <textarea id="fieldDescription" rows="3" required placeholder="작품 설명 입력..." class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent"></textarea>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <input id="fieldPublished" type="checkbox" checked class="w-4 h-4 accent-accent cursor-pointer" />
+          <label for="fieldPublished" class="font-mono text-xs uppercase text-ash cursor-pointer">공개 웹사이트에 표시 (Published)</label>
+        </div>
+
+        <div class="pt-4 border-t border-white/15 flex items-center justify-end gap-3">
+          <button type="button" onclick="closeWorkModal()" class="px-5 py-3 border border-white/15 font-mono text-xs uppercase cursor-pointer text-ash">취소</button>
+          <button type="submit" class="px-6 py-3 bg-accent text-ink font-mono text-xs uppercase tracking-wider hover:opacity-90 cursor-pointer font-bold">
+            저장 및 실시간 반영
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= FULLSCREEN MEDIA LIGHTBOX ================= -->
+  <div id="mediaLightbox" class="fixed inset-0 z-[90] hidden flex items-center justify-center p-4 md:p-10">
+    <div onclick="closeLightbox()" class="absolute inset-0 bg-black/92 backdrop-blur-xl"></div>
+    <div class="relative z-10 w-full max-w-6xl flex flex-col gap-4">
+      <div class="flex items-center justify-between font-mono text-xs">
+        <div id="lightboxMeta" class="text-accent uppercase tracking-[0.2em]"></div>
+        <button onclick="closeLightbox()" class="px-3 py-1.5 border border-white/25 text-white hover:border-accent hover:text-accent cursor-pointer">[ ESC / CLOSE ]</button>
+      </div>
+      <div id="lightboxStage" class="w-full max-h-[75vh] bg-black border border-white/15 flex items-center justify-center overflow-hidden"></div>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <h3 id="lightboxTitle" class="font-display text-xl md:text-2xl font-bold text-white"></h3>
+        <p id="lightboxDesc" class="text-xs md:text-sm text-ash max-w-xl"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ADMIN LOGIN MODAL ================= -->
+  <div id="adminLoginModal" class="fixed inset-0 z-[85] hidden flex items-center justify-center p-4">
+    <div onclick="closeAdminLogin()" class="absolute inset-0 bg-ink/90 backdrop-blur-md"></div>
+    <div class="relative w-full max-w-md bg-surface border border-white/20 p-8 space-y-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-white/15 pb-4">
+        <h3 class="font-display text-lg font-bold text-white uppercase tracking-wider">ADMIN AUTHENTICATION</h3>
+        <button onclick="closeAdminLogin()" class="font-mono text-xs text-ash hover:text-white cursor-pointer">[ X ]</button>
+      </div>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label class="block font-mono text-xs uppercase text-ash mb-1.5">ADMIN PASSWORD</label>
+          <input id="adminPasswordInput" type="password" required placeholder="비밀번호 입력 (기본: admin123)" class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+        </div>
+        <button type="submit" class="w-full py-3.5 bg-accent text-ink font-mono text-xs uppercase tracking-widest font-bold hover:opacity-90 transition-all cursor-pointer">
+          LOGIN ADMIN CMS
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-6 right-6 z-[96] hidden bg-accent text-ink px-5 py-3.5 shadow-2xl font-mono text-xs font-bold flex items-center gap-3">
+    <span class="w-2 h-2 rounded-full bg-ink"></span>
+    <span id="toastMsg">저장되었습니다.</span>
+  </div>
+
+  <script src="./shared/cms-core.js"></script>
+  <script>
+    const { escapeHtml, formatIndex, getPlayableUrl, inferMediaType } = window.SoobbiCore;
+
+    let works = [];
+    let aboutData = {};
+    let messages = [];
+    let resolvedMap = {};
+    let activeFilter = 'ALL';
+    let worksLayout = 'reel'; // 'reel' | 'grid'
+    let videoObserver = null;
+    let revealObserver = null;
+    let toastTimer = null;
+
+    // --- 1. LIVE 3D WIREFRAME ELLIPSOID GLOBE (Canvas 2D Retina, Zero Lag) ---
+    function initWireGlobe() {
+      const canvas = document.getElementById('wireGlobeCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let w = 0, h = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let spin = 0;
+      let pointerBoost = 0;
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        w = Math.max(rect.width, 200);
+        h = Math.max(rect.height, 140);
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      window.addEventListener('resize', resize, { passive: true });
+      window.addEventListener('pointermove', () => { pointerBoost = 0.018; }, { passive: true });
+
+      const rx = 1.48, ry = 0.78, rz = 0.78;
+      const tiltX = 0.36;
+      const tiltZ = -0.34;
+
+      function project(x, y, z) {
+        // Y spin
+        const cy = Math.cos(spin), sy = Math.sin(spin);
+        let x1 = x * cy - z * sy;
+        let z1 = x * sy + z * cy;
+        let y1 = y;
+        // X tilt
+        const cx = Math.cos(tiltX), sx = Math.sin(tiltX);
+        let y2 = y1 * cx - z1 * sx;
+        let z2 = y1 * sx + z1 * cx;
+        let x2 = x1;
+        // Z tilt (diagonal reference slant)
+        const cz = Math.cos(tiltZ), sz = Math.sin(tiltZ);
+        let x3 = x2 * cz - y2 * sz;
+        let y3 = x2 * sz + y2 * cz;
+
+        const fov = 4.2;
+        const scale = (Math.min(w, h) * 0.56) * (fov / (fov + z2));
+        return { x: w * 0.52 + x3 * scale, y: h * 0.52 + y3 * scale, depth: z2 };
+      }
+
+      function draw() {
+        requestAnimationFrame(draw);
+        pointerBoost *= 0.94;
+        spin += 0.0045 + pointerBoost;
+        ctx.clearRect(0, 0, w, h);
+
+        // Latitude rings
+        const latCount = 10;
+        const segs = 56;
+        for (let i = 1; i < latCount; i++) {
+          const phi = (i / latCount) * Math.PI - Math.PI / 2;
+          const cp = Math.cos(phi), sp = Math.sin(phi);
+          ctx.beginPath();
+          for (let j = 0; j <= segs; j++) {
+            const theta = (j / segs) * Math.PI * 2;
+            const p = project(rx * cp * Math.cos(theta), ry * sp, rz * cp * Math.sin(theta));
+            if (j === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.strokeStyle = 'rgba(240, 243, 255, 0.34)';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+        }
+
+        // Longitude meridians
+        const lonCount = 14;
+        for (let i = 0; i < lonCount; i++) {
+          const theta = (i / lonCount) * Math.PI * 2;
+          const ct = Math.cos(theta), st = Math.sin(theta);
+          ctx.beginPath();
+          for (let j = 0; j <= segs; j++) {
+            const phi = (j / segs) * Math.PI - Math.PI / 2;
+            const p = project(rx * Math.cos(phi) * ct, ry * Math.sin(phi), rz * Math.cos(phi) * st);
+            if (j === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          }
+          ctx.strokeStyle = 'rgba(240, 243, 255, 0.36)';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+        }
+      }
+      draw();
+    }
+
+    // --- 2. SMOOTH CURSOR PARALLAX & SCROLL DISPERSAL FOR HERO OBJECTS ---
+    function initHeroMotion() {
+      const hero = document.getElementById('worksMainIntro');
+      const items = Array.from(hero.querySelectorAll('.parallax-item'));
+      let targetX = 0, targetY = 0, currX = 0, currY = 0;
+
+      window.addEventListener('pointermove', (e) => {
+        const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+        const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+        targetX = nx;
+        targetY = ny;
+        document.documentElement.style.setProperty('--mx', e.clientX + 'px');
+        document.documentElement.style.setProperty('--my', e.clientY + 'px');
+      }, { passive: true });
+
+      function animateParallax() {
+        requestAnimationFrame(animateParallax);
+        currX += (targetX - currX) * 0.065;
+        currY += (targetY - currY) * 0.065;
+
+        const scrollRatio = Math.min(1.2, window.scrollY / Math.max(window.innerHeight, 1));
+        const heroSettled = document.body.classList.contains('hero-settled');
+        items.forEach((el) => {
+          const depth = parseFloat(el.dataset.depth || '0.5');
+          const px = currX * depth * 26;
+          const py = currY * depth * 20 - scrollRatio * depth * 95;
+          const scale = 1 - scrollRatio * 0.06 * depth;
+          el.style.transform = `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`;
+          if (heroSettled) {
+            el.style.opacity = String(Math.max(0.12, 1 - scrollRatio * 0.88));
+          }
+        });
+      }
+      animateParallax();
+    }
+
+    // --- 3. ENTRY INTRO CONTROLLER (SYNCED ACID-CHROME GAUGE + ORBITAL RING + INTRO PARALLAX) ---
+    function setupIntro() {
+      const entry = document.getElementById('entryIntro');
+      const btn = document.getElementById('introBtn');
+      const skip = document.getElementById('introSkipBtn');
+      const bar = document.getElementById('introProgressBar');
+      const pct = document.getElementById('introPercent');
+      const label = document.getElementById('introBtnLabel');
+      const labelInk = document.getElementById('introBtnLabelInk');
+      const statusText = document.getElementById('introStatusText');
+      const keycap = document.getElementById('introKeycap');
+      const keycapInk = document.getElementById('introKeycapInk');
+      const inkOverlay = document.getElementById('introInkOverlay');
+      const orbitCharge = document.getElementById('introOrbitCharge');
+      const aura = document.getElementById('introChargeAura');
+      const introItems = Array.from(entry.querySelectorAll('.intro-parallax'));
+
+      // Subtle mouse parallax inside Entry Intro while active
+      let introAlive = true;
+      function onIntroMove(e) {
+        if (!introAlive) return;
+        const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+        const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+        introItems.forEach((el) => {
+          const d = parseFloat(el.dataset.introDepth || '0.8');
+          el.style.transform = `translate3d(${(nx * d * 20).toFixed(1)}px, ${(ny * d * 16).toFixed(1)}px, 0)`;
+        });
+      }
+      window.addEventListener('pointermove', onIntroMove, { passive: true });
+
+      const ctrl = window.SoobbiCore.createIntroController({
+        holdButton: btn,
+        skipButton: skip,
+        durationMs: 720,
+        onProgress(p, isHolding) {
+          const clamped = Math.max(0, Math.min(100, p));
+          const v = Math.round(clamped);
+          const charging = Boolean(isHolding) || clamped > 1;
+          if (bar) bar.style.width = clamped.toFixed(2) + '%';
+          if (inkOverlay) inkOverlay.style.clipPath = `inset(0 ${(100 - clamped).toFixed(2)}% 0 0)`;
+          if (pct) pct.textContent = String(v).padStart(2, '0') + '%';
+          if (btn) btn.classList.toggle('is-charging', charging);
+          if (keycap) keycap.classList.toggle('is-pressed', charging);
+          if (keycapInk) keycapInk.classList.toggle('is-pressed', charging);
+          if (orbitCharge) {
+            orbitCharge.style.strokeDashoffset = String(Math.max(0, 1320 * (1 - clamped / 100)));
+          }
+          if (aura) {
+            const intensity = (0.035 + (clamped / 100) * 0.24).toFixed(3);
+            const silver = (0.11 + (clamped / 100) * 0.1).toFixed(3);
+            aura.style.background = `radial-gradient(circle at 50% 47%, rgba(204,255,0,${intensity}) 0%, rgba(195,205,255,${silver}) 34%, transparent 68%)`;
+          }
+          if (statusText) {
+            if (v >= 100) statusText.textContent = 'ACCESS GRANTED ✦ ENTERING STUDIO';
+            else if (charging) statusText.textContent = 'CHARGING ACID_CHROME CORE...';
+            else statusText.textContent = 'GATE LOCKED // HOLD TO ACCESS';
+          }
+          const txt = v >= 100 ? 'UNLOCKED ✦' : (charging ? 'CHARGING...' : 'HOLD OR CLICK');
+          if (label) label.textContent = txt;
+          if (labelInk) labelInk.textContent = txt;
+        },
+        onComplete() {
+          introAlive = false;
+          window.removeEventListener('pointermove', onIntroMove);
+          entry.classList.add('intro-dismissed');
+          document.documentElement.classList.remove('intro-active');
+          document.body.classList.remove('intro-active');
+          document.body.classList.add('hero-ready');
+          window.scrollTo(0, 0);
+          setTimeout(() => {
+            entry.style.display = 'none';
+            document.body.classList.add('hero-settled');
+            document.querySelectorAll('#worksMainIntro .hero-stagger').forEach((el) => {
+              el.style.transition = 'none';
+              el.style.transitionDelay = '0s';
+            });
+          }, 1150);
+        },
+      });
+      window.__enterNow = () => ctrl.triggerSmoothEnter();
+    }
+
+    function scrollToWorks() {
+      const sec = document.getElementById('worksArchiveSection');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function scrollToTopSmooth() {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- 4. PORTFOLIO WORKS RENDERING (VIDEO + IMAGE, REEL + GRID) ---
+    function renderFilterBar() {
+      const bar = document.getElementById('worksFilterBar');
+      const published = works.filter((w) => w.published);
+      const cats = Array.from(new Set(published.map((w) => w.category.toUpperCase())));
+      const filters = ['ALL', 'VIDEO', 'IMAGE', ...cats];
+      bar.innerHTML = filters.map((f) => {
+        const active = activeFilter === f;
+        return `<button onclick="setFilter('${escapeHtml(f)}')" class="px-3 py-1 border transition-all cursor-pointer whitespace-nowrap ${
+          active ? 'border-accent text-accent bg-accent/10 font-bold' : 'border-white/15 text-ash hover:text-white hover:border-white/40'
+        }">${escapeHtml(f)}</button>`;
+      }).join('');
+    }
+
+    function setFilter(f) {
+      activeFilter = f;
+      renderFilterBar();
+      renderWorksFeed();
+    }
+
+    function setWorksLayout(mode) {
+      worksLayout = mode;
+      const rBtn = document.getElementById('layoutReelBtn');
+      const gBtn = document.getElementById('layoutGridBtn');
+      rBtn.className = mode === 'reel' ? 'px-2.5 py-1 border border-accent bg-accent text-ink font-bold cursor-pointer' : 'px-2.5 py-1 border border-white/20 text-ash hover:text-white cursor-pointer';
+      gBtn.className = mode === 'grid' ? 'px-2.5 py-1 border border-accent bg-accent text-ink font-bold cursor-pointer' : 'px-2.5 py-1 border border-white/20 text-ash hover:text-white cursor-pointer';
+      renderWorksFeed();
+    }
+
+    function getFilteredPublishedWorks() {
+      return works.filter((w) => {
+        if (!w.published) return false;
+        const type = inferMediaType(w.mediaUrl, w.mediaType);
+        if (activeFilter === 'ALL') return true;
+        if (activeFilter === 'VIDEO') return type === 'video';
+        if (activeFilter === 'IMAGE') return type === 'image';
+        return w.category.toUpperCase() === activeFilter;
+      });
+    }
+
+    function renderWorksFeed() {
+      const container = document.getElementById('worksScrollContainer');
+      const list = getFilteredPublishedWorks();
+      document.getElementById('worksVisibleCount').textContent = `(${String(list.length).padStart(2, '0')})`;
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="w-full py-36 text-center font-mono text-xs text-ash">표시할 공개 작품이 없습니다. (필터 변경 또는 ADMIN에서 등록하세요)</div>`;
+        return;
+      }
+
+      if (worksLayout === 'grid') {
+        container.innerHTML = `
+          <div class="max-w-[1440px] mx-auto px-5 md:px-10 py-12 grid grid-cols-1 md:grid-cols-2 gap-8">
+            ${list.map((w, idx) => {
+              const url = getPlayableUrl(w, resolvedMap);
+              const isImg = inferMediaType(w.mediaUrl, w.mediaType) === 'image';
+              return `
+                <article onclick="openLightbox('${escapeHtml(w.id)}')" class="reveal-card work-section group os-window cursor-pointer">
+                  <div class="os-titlebar">
+                    <span>${formatIndex(idx)} // ${escapeHtml(w.category)} · ${escapeHtml(w.year)}</span>
+                    <span class="text-accent">${isImg ? 'STILL IMG' : 'MOTION REEL'}</span>
+                  </div>
+                  <div class="relative aspect-[16/10] bg-black overflow-hidden">
+                    ${isImg
+                      ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(w.title)}" class="work-media-zoom w-full h-full object-cover" loading="lazy" />`
+                      : `<video src="${escapeHtml(url)}" poster="${escapeHtml(w.posterUrl || '')}" data-autoplay-visible class="work-media-zoom w-full h-full object-cover" autoplay loop muted playsinline></video>`
+                    }
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent opacity-80 group-hover:opacity-60 transition-opacity"></div>
+                    <div class="absolute bottom-4 right-4 px-3 py-1 bg-ink/80 border border-white/25 font-mono text-[10px] text-white group-hover:border-accent group-hover:text-accent transition-all">
+                      INSPECT ↗
+                    </div>
+                  </div>
+                  <div class="p-6 space-y-2 bg-[#09090d] min-w-0">
+                    <h3 class="font-display text-lg md:text-xl font-bold text-white group-hover:text-accent transition-colors break-words [overflow-wrap:anywhere]">${escapeHtml(w.title)}</h3>
+                    <p class="text-xs md:text-sm text-ash line-clamp-2 font-light break-words">${escapeHtml(w.description)}</p>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        // Fullscreen Cinematic Scroll Reel (Supports BOTH Video & Image!)
+        container.innerHTML = list.map((w, idx) => {
+          const url = getPlayableUrl(w, resolvedMap);
+          const isImg = inferMediaType(w.mediaUrl, w.mediaType) === 'image';
+          const progressPct = ((idx + 1) / list.length) * 100;
+          return `
+            <article class="reveal-card work-section relative w-full min-h-[92vh] md:h-screen overflow-hidden flex items-end md:items-center justify-start px-6 md:px-14 pb-20 md:pb-0 border-b border-white/10">
+              <div class="absolute inset-0 bg-black">
+                ${isImg
+                  ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(w.title)}" class="work-media-zoom w-full h-full object-cover opacity-85" loading="lazy" />`
+                  : `<video src="${escapeHtml(url)}" poster="${escapeHtml(w.posterUrl || '')}" data-autoplay-visible class="work-media-zoom w-full h-full object-cover opacity-80" autoplay loop muted playsinline></video>`
+                }
+                <div class="absolute inset-0 bg-gradient-to-r from-[#040405]/92 via-[#040405]/45 to-transparent"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-[#040405] via-transparent to-[#040405]/40"></div>
+              </div>
+
+              <div class="relative z-10 w-full max-w-3xl space-y-4 pt-16 min-w-0">
+                <div class="flex items-center gap-3 font-mono text-[11px] tracking-[0.22em] uppercase">
+                  <span class="px-2 py-0.5 border border-accent/60 bg-accent/10 text-accent font-bold">${isImg ? 'IMAGE' : 'VIDEO'}</span>
+                  <span class="text-white/80">${escapeHtml(w.category)} / ${escapeHtml(w.year)}</span>
+                </div>
+                <h2 class="font-display text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-tight text-white drop-shadow-[0_12px_30px_rgba(0,0,0,0.85)] break-words [overflow-wrap:anywhere]">
+                  ${escapeHtml(w.title)}
+                </h2>
+                <p class="text-sm sm:text-base text-white/75 leading-relaxed font-light max-w-xl">
+                  ${escapeHtml(w.description)}
+                </p>
+                <div class="pt-3 flex items-center gap-3">
+                  <button onclick="openLightbox('${escapeHtml(w.id)}')" class="px-5 py-2.5 border border-white/30 bg-ink/60 backdrop-blur-md hover:border-accent hover:bg-accent hover:text-ink font-mono text-[11px] uppercase tracking-[0.2em] text-white transition-all cursor-pointer font-semibold">
+                    [ FULLSCREEN VIEW ↗ ]
+                  </button>
+                </div>
+              </div>
+
+              <div class="absolute bottom-8 left-6 md:left-14 z-10 flex items-center gap-5 font-mono text-xs text-ash">
+                <span class="text-white">${formatIndex(idx)}</span>
+                <span>/</span>
+                <span>${String(list.length).padStart(2, '0')}</span>
+                <div class="w-24 md:w-36 h-[1px] bg-white/20 relative">
+                  <div class="absolute inset-y-0 left-0 bg-accent" style="width: ${progressPct}%"></div>
+                </div>
+              </div>
+
+              <div class="absolute bottom-8 right-6 md:right-14 z-10 hidden sm:flex items-center gap-3 font-mono text-[10px] text-ash tracking-[0.22em] uppercase">
+                <span>${idx < list.length - 1 ? 'NEXT WORK' : 'END OF ARCHIVE'}</span>
+                <span class="text-accent">✦</span>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      if (videoObserver) videoObserver.disconnect();
+      videoObserver = window.SoobbiCore.observeVideos(container);
+      setupScrollReveals(container);
+    }
+
+    function setupScrollReveals(rootEl) {
+      if (revealObserver) revealObserver.disconnect();
+      revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      rootEl.querySelectorAll('.reveal-card').forEach((el) => revealObserver.observe(el));
+    }
+
+    // --- 5. FULLSCREEN MEDIA LIGHTBOX ---
+    function openLightbox(workId) {
+      const w = works.find((x) => x.id === workId);
+      if (!w) return;
+      const url = getPlayableUrl(w, resolvedMap);
+      const isImg = inferMediaType(w.mediaUrl, w.mediaType) === 'image';
+      document.getElementById('lightboxMeta').textContent = `${isImg ? 'IMAGE STILL' : 'VIDEO REEL'} // ${w.category} · ${w.year}`;
+      document.getElementById('lightboxTitle').textContent = w.title;
+      document.getElementById('lightboxDesc').textContent = w.description;
+      document.getElementById('lightboxStage').innerHTML = isImg
+        ? `<img src="${escapeHtml(url)}" alt="${escapeHtml(w.title)}" class="max-h-[74vh] w-auto object-contain" />`
+        : `<video src="${escapeHtml(url)}" controls autoplay playsinline class="max-h-[74vh] w-full object-contain"></video>`;
+      document.getElementById('mediaLightbox').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      const lb = document.getElementById('mediaLightbox');
+      lb.classList.add('hidden');
+      document.getElementById('lightboxStage').innerHTML = '';
+    }
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeLightbox();
+    });
+
+    // --- 6. NAVIGATION & VIEWS ---
+    function switchView(viewName) {
+      ['works', 'about', 'contact', 'admin'].forEach((v) => {
+        const el = document.getElementById('view' + v.charAt(0).toUpperCase() + v.slice(1));
+        if (el) el.classList.toggle('hidden', v !== viewName);
+      });
+      document.getElementById('navWorks').className = viewName === 'works' ? 'text-white font-semibold hover:text-accent transition-colors cursor-pointer' : 'text-ash hover:text-white transition-colors cursor-pointer';
+      document.getElementById('navAbout').className = viewName === 'about' ? 'text-white font-semibold hover:text-accent transition-colors cursor-pointer' : 'text-ash hover:text-white transition-colors cursor-pointer';
+      document.getElementById('navContact').className = viewName === 'contact' ? 'text-white font-semibold hover:text-accent transition-colors cursor-pointer flex items-center gap-1.5' : 'text-ash hover:text-white transition-colors cursor-pointer flex items-center gap-1.5';
+      window.scrollTo(0, 0);
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobileMenu').classList.toggle('hidden');
+    }
+
+    // --- 7. ABOUT, CONTACT, ADMIN CMS ---
+    function renderAboutContent() {
+      document.getElementById('aboutTitle').textContent = aboutData.name;
+      document.getElementById('aboutManifesto').textContent = `"${aboutData.manifesto}"`;
+      document.getElementById('aboutBio').textContent = aboutData.bio;
+      document.getElementById('aboutEmail').textContent = aboutData.email;
+      document.getElementById('contactEmailDisplay').textContent = aboutData.email;
+
+      document.getElementById('aboutDisciplines').innerHTML = (aboutData.disciplines || []).map((d) =>
+        `<span class="px-3.5 py-2 border border-white/15 bg-surface text-white">${escapeHtml(d)}</span>`
+      ).join('');
+
+      document.getElementById('aboutScreenings').innerHTML = (aboutData.screenings || []).map((s, i) =>
+        `<div class="${i === 0 ? 'border-b border-white/10 pb-3' : ''}">
+          <div class="text-ash">${escapeHtml(s.year)}</div>
+          <div class="font-bold text-sm mt-0.5 text-white">${escapeHtml(s.title)}</div>
+        </div>`
+      ).join('');
+
+      document.getElementById('editAboutName').value = aboutData.name;
+      document.getElementById('editAboutManifesto').value = aboutData.manifesto;
+      document.getElementById('editAboutBio').value = aboutData.bio;
+      document.getElementById('editAboutEmail').value = aboutData.email;
+    }
+
+    function openAdminLogin() {
+      document.getElementById('adminLoginModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('adminPasswordInput').focus(), 60);
+    }
+    function closeAdminLogin() {
+      document.getElementById('adminLoginModal').classList.add('hidden');
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const pw = document.getElementById('adminPasswordInput').value;
+      if (window.SoobbiCore.verifyAdminPassword(pw)) {
+        closeAdminLogin();
+        switchView('admin');
+        showToast('관리자 인증에 성공했습니다.');
+        document.getElementById('adminPasswordInput').value = '';
+      } else {
+        alert('비밀번호가 올바르지 않습니다. (기본: admin123)');
+      }
+    }
+
+    function logoutAdmin() {
+      switchView('works');
+      showToast('관리자 모드에서 로그아웃되었습니다.');
+    }
+
+    function switchAdminTab(tab) {
+      ['works', 'about', 'inbox', 'settings'].forEach((t) => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        document.getElementById('adminPanel' + cap).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('adminTab' + cap);
+        if (btn) {
+          btn.className = t === tab
+            ? 'px-4 py-2 border border-accent bg-accent text-ink uppercase cursor-pointer font-bold flex items-center gap-2'
+            : 'px-4 py-2 border border-white/15 hover:border-white uppercase cursor-pointer flex items-center gap-2';
+        }
+      });
+    }
+
+    function renderAdminWorks() {
+      const list = document.getElementById('adminWorkList');
+      document.getElementById('adminWorkCount').textContent = works.length;
+      list.innerHTML = works.map((w, idx) => {
+        const url = getPlayableUrl(w, resolvedMap);
+        const isImg = inferMediaType(w.mediaUrl, w.mediaType) === 'image';
+        return `
+          <div class="px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-white/[0.02] transition-colors">
+            <div class="flex items-center gap-4 min-w-0">
+              <div class="relative w-20 h-12 bg-black border border-white/15 shrink-0 overflow-hidden flex items-center justify-center">
+                ${isImg
+                  ? `<img src="${escapeHtml(url)}" alt="" class="w-full h-full object-cover" />`
+                  : (w.posterUrl
+                      ? `<img src="${escapeHtml(w.posterUrl)}" alt="" class="w-full h-full object-cover opacity-85" /><span class="absolute inset-0 flex items-center justify-center text-[10px] text-accent bg-black/35">▶</span>`
+                      : `<video src="${escapeHtml(url)}" muted preload="metadata" class="w-full h-full object-cover"></video><span class="absolute inset-0 flex items-center justify-center text-[10px] text-accent bg-black/35">▶</span>`)
+                }
+              </div>
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ash">
+                  <span>#${formatIndex(idx)}</span>
+                  <span class="px-1.5 py-0.5 text-[9px] border border-white/20 text-white">${isImg ? 'IMAGE' : 'VIDEO'}</span>
+                  <span>${escapeHtml(w.category)}</span>
+                  <span>·</span>
+                  <span>${escapeHtml(w.year)}</span>
+                  <span class="px-1.5 py-0.5 text-[9px] ${w.published ? 'bg-accent/20 text-accent' : 'bg-white/10 text-ash'}">${w.published ? 'PUBLIC' : 'HIDDEN'}</span>
+                </div>
+                <div class="font-bold text-sm text-white truncate">${escapeHtml(w.title)}</div>
+                <div class="text-xs text-ash line-clamp-1">${escapeHtml(w.description)}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="openWorkModal('${escapeHtml(w.id)}')" class="px-3.5 py-1.5 border border-white/20 text-xs uppercase hover:bg-white hover:text-ink transition-all cursor-pointer text-white">수정</button>
+              <button onclick="deleteWork('${escapeHtml(w.id)}')" class="px-3.5 py-1.5 border border-white/20 text-red-400 text-xs uppercase hover:bg-red-500 hover:text-white transition-all cursor-pointer">삭제</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openWorkModal(id = null) {
+      document.getElementById('workModal').classList.remove('hidden');
+      const w = id ? works.find((x) => x.id === id) : null;
+      document.getElementById('editWorkId').value = w ? w.id : '';
+      document.getElementById('fieldTitle').value = w ? w.title : '';
+      document.getElementById('fieldMediaType').value = w ? inferMediaType(w.mediaUrl, w.mediaType) : 'video';
+      document.getElementById('fieldCategory').value = w ? w.category : 'FILM';
+      document.getElementById('fieldYear').value = w ? w.year : '2026';
+      document.getElementById('fieldMediaUrl').value = w ? w.mediaUrl : '';
+      document.getElementById('fieldDescription').value = w ? w.description : '';
+      document.getElementById('fieldPublished').checked = w ? w.published : true;
+      document.getElementById('fieldMediaFile').value = '';
+      document.getElementById('uploadStatus').classList.add('hidden');
+      document.getElementById('uploadPreviewWrap').classList.add('hidden');
+      document.getElementById('modalHeading').textContent = w ? '작품 수정' : '새 작품 등록 (영상/이미지)';
+    }
+    function closeWorkModal() {
+      document.getElementById('workModal').classList.add('hidden');
+    }
+
+    async function handleMediaFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const status = document.getElementById('uploadStatus');
+      status.textContent = `⏳ "${file.name}" 저장 중...`;
+      status.classList.remove('hidden');
+
+      const result = await window.SoobbiCore.saveMediaFile(file);
+      resolvedMap[result.url] = result.resolvedUrl;
+      document.getElementById('fieldMediaUrl').value = result.url;
+      document.getElementById('fieldMediaType').value = result.mediaType;
+      if (!document.getElementById('fieldTitle').value) {
+        document.getElementById('fieldTitle').value = file.name;
+      }
+      if (result.mediaType === 'image' && document.getElementById('fieldCategory').value === 'FILM') {
+        document.getElementById('fieldCategory').value = 'IMAGE / ART';
+      }
+
+      const prev = document.getElementById('uploadPreviewWrap');
+      prev.classList.remove('hidden');
+      prev.innerHTML = result.mediaType === 'image'
+        ? `<img src="${escapeHtml(result.resolvedUrl)}" class="max-h-40 border border-white/15 object-contain" />`
+        : `<video src="${escapeHtml(result.resolvedUrl)}" controls muted class="max-h-40 border border-white/15"></video>`;
+
+      status.textContent = result.persistent
+        ? `✓ "${file.name}" 영구 저장 완료 (${result.mediaType.toUpperCase()})`
+        : `✓ "${file.name}" 세션 로드 완료 (${result.mediaType.toUpperCase()})`;
+      showToast('미디어 파일이 연결되었습니다.');
+    }
+
+    function saveWorkForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('editWorkId').value;
+      const mediaUrl = document.getElementById('fieldMediaUrl').value.trim();
+      const mediaType = inferMediaType(mediaUrl, document.getElementById('fieldMediaType').value);
+      const data = {
+        id: id || 'work-' + Date.now(),
+        title: document.getElementById('fieldTitle').value.trim(),
+        category: document.getElementById('fieldCategory').value.trim(),
+        year: document.getElementById('fieldYear').value.trim(),
+        mediaType,
+        mediaUrl,
+        posterUrl: mediaType === 'image' ? mediaUrl : '',
+        description: document.getElementById('fieldDescription').value.trim(),
+        published: document.getElementById('fieldPublished').checked,
+      };
+      if (id) {
+        const idx = works.findIndex((x) => x.id === id);
+        if (idx !== -1) works[idx] = data;
+      } else {
+        works.unshift(data);
+      }
+      window.SoobbiCore.saveWorks(works);
+      closeWorkModal();
+      renderFilterBar();
+      renderWorksFeed();
+      renderAdminWorks();
+      showToast('작품이 저장되어 실시간 반영되었습니다.');
+    }
+
+    async function deleteWork(id) {
+      if (works.length <= 1) { alert('최소 1개의 작품은 유지되어야 합니다.'); return; }
+      if (!confirm('이 작품을 삭제하시겠습니까?')) return;
+      const target = works.find((x) => x.id === id);
+      if (target) await window.SoobbiCore.deleteMediaFile(target.mediaUrl);
+      works = works.filter((x) => x.id !== id);
+      window.SoobbiCore.saveWorks(works);
+      renderFilterBar();
+      renderWorksFeed();
+      renderAdminWorks();
+      showToast('작품이 삭제되었습니다.');
+    }
+
+    function saveAboutSettings(e) {
+      e.preventDefault();
+      aboutData = Object.assign({}, aboutData, {
+        name: document.getElementById('editAboutName').value.trim(),
+        manifesto: document.getElementById('editAboutManifesto').value.trim(),
+        bio: document.getElementById('editAboutBio').value.trim(),
+        email: document.getElementById('editAboutEmail').value.trim(),
+      });
+      window.SoobbiCore.saveAbout(aboutData);
+      renderAboutContent();
+      showToast('작가 소개 정보가 업데이트되었습니다.');
+    }
+
+    function handleChangePassword(e) {
+      e.preventDefault();
+      const val = document.getElementById('newAdminPw').value;
+      if (window.SoobbiCore.updateAdminPassword(val)) {
+        document.getElementById('newAdminPw').value = '';
+        showToast('관리자 비밀번호가 변경되었습니다.');
+      } else {
+        alert('비밀번호는 4자 이상이어야 합니다.');
+      }
+    }
+
+    function submitVisitorMessage(e) {
+      e.preventDefault();
+      messages.unshift({
+        id: 'msg-' + Date.now(),
+        name: document.getElementById('msgName').value.trim(),
+        email: document.getElementById('msgEmail').value.trim(),
+        subject: document.getElementById('msgSubject').value.trim() || '프로젝트 협업 문의',
+        body: document.getElementById('msgBody').value.trim(),
+        date: new Date().toLocaleDateString('ko-KR'),
+      });
+      window.SoobbiCore.saveMessages(messages);
+      document.getElementById('messageForm').reset();
+      updateBadges();
+      renderAdminInbox();
+      showToast('작가에게 메세지가 전송되었습니다!');
+      switchView('works');
+    }
+
+    function renderAdminInbox() {
+      const list = document.getElementById('adminInboxList');
+      if (messages.length === 0) {
+        list.innerHTML = `<div class="p-8 text-center font-mono text-xs text-ash">도착한 메세지가 없습니다.</div>`;
+        return;
+      }
+      list.innerHTML = messages.map((m) => `
+        <div class="px-6 py-5 space-y-2">
+          <div class="flex items-center justify-between font-mono text-xs text-ash">
+            <span class="text-white">FROM: ${escapeHtml(m.name)} (${escapeHtml(m.email)})</span>
+            <span>${escapeHtml(m.date)}</span>
+          </div>
+          <div class="font-display font-bold text-sm text-white">${escapeHtml(m.subject)}</div>
+          <p class="text-xs text-ash leading-relaxed whitespace-pre-line">${escapeHtml(m.body)}</p>
+          <div class="pt-2 flex justify-end">
+            <button onclick="deleteMessage('${escapeHtml(m.id)}')" class="px-3 py-1 border border-white/15 text-[11px] text-red-400 uppercase hover:bg-red-500 hover:text-white cursor-pointer">삭제</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteMessage(id) {
+      if (!confirm('이 메세지를 삭제하시겠습니까?')) return;
+      messages = messages.filter((x) => x.id !== id);
+      window.SoobbiCore.saveMessages(messages);
+      renderAdminInbox();
+      updateBadges();
+      showToast('메세지가 삭제되었습니다.');
+    }
+
+    function resetToDefaultData() {
+      if (!confirm('기본 샘플 데이터로 복원하시겠습니까?')) return;
+      works = window.SoobbiCore.clone(window.SoobbiCore.DEFAULT_WORKS);
+      aboutData = window.SoobbiCore.clone(window.SoobbiCore.DEFAULT_ABOUT);
+      window.SoobbiCore.saveWorks(works);
+      window.SoobbiCore.saveAbout(aboutData);
+      activeFilter = 'ALL';
+      renderFilterBar();
+      renderWorksFeed();
+      renderAboutContent();
+      renderAdminWorks();
+      showToast('기본 데이터로 복원되었습니다.');
+    }
+
+    function updateBadges() {
+      const n = messages.length;
+      ['contactBadge', 'adminInboxBadge'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = n;
+        el.classList.toggle('hidden', n === 0);
+      });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3400);
+    }
+
+    // --- INIT APP (Bind Intro FIRST synchronously so Space/Enter/Click ALWAYS work) ---
+    async function initApp() {
+      try { setupIntro(); } catch (_) {}
+      try { initWireGlobe(); } catch (_) {}
+      try { initHeroMotion(); } catch (_) {}
+
+      try {
+        const state = await window.SoobbiCore.loadAllState();
+        works = state.works;
+        aboutData = state.about;
+        messages = state.messages;
+        resolvedMap = state.resolvedMap;
+      } catch (_) {
+        works = window.SoobbiCore.clone(window.SoobbiCore.DEFAULT_WORKS);
+        aboutData = window.SoobbiCore.clone(window.SoobbiCore.DEFAULT_ABOUT);
+        messages = [];
+      }
+
+      renderFilterBar();
+      renderWorksFeed();
+      renderAboutContent();
+      renderAdminWorks();
+      renderAdminInbox();
+      updateBadges();
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
