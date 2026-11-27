@@ -1,7 +1,6 @@
 /**
- * soobbi_studio — Shared Core CMS, Persistent Media Storage (IndexedDB),
- * Safe Rendering, and Smooth Intro Controller.
- * Works seamlessly on both http(s):// and file:// protocols.
+ * soobbi_studio — Shared Core CMS, Vercel Blob Cloud Persistence + IndexedDB Offline Fallback,
+ * Server-Verified Admin Auth, Safe Rendering, and Smooth Intro Controller.
  */
 (function (global) {
   'use strict';
@@ -83,6 +82,9 @@
     ],
   };
 
+  let cloudMode = false;
+  let adminAuthenticated = false;
+
   // --- SECURITY HELPERS ---
   function escapeHtml(value) {
     return String(value ?? '')
@@ -115,7 +117,15 @@
     return String(idx + 1).padStart(2, '0');
   }
 
-  // --- INDEXEDDB PERSISTENT MEDIA STORE ---
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function canUseCloudApi() {
+    return typeof global.fetch === 'function' && /^https?:$/i.test(global.location?.protocol || '');
+  }
+
+  // --- INDEXEDDB FALLBACK (ONLY FOR LOCAL/OFFLINE PREVIEW) ---
   const DB_NAME = 'soobbi_studio_media_db';
   const STORE_NAME = 'media_files';
   const blobUrlCache = new Map();
@@ -142,11 +152,10 @@
     });
   }
 
-  async function saveMediaFile(file) {
+  async function saveMediaFileLocal(file) {
     const detectedType = file.type && file.type.startsWith('image/') ? 'image' : 'video';
     const mediaKey = 'idb://media-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
     const liveBlobUrl = URL.createObjectURL(file);
-
     try {
       const db = await openMediaDB();
       await new Promise((resolve, reject) => {
@@ -156,19 +165,60 @@
         tx.onerror = () => reject(tx.error);
       });
       blobUrlCache.set(mediaKey, liveBlobUrl);
-      return { url: mediaKey, resolvedUrl: liveBlobUrl, mediaType: detectedType, persistent: true };
-    } catch (err) {
-      // Fallback: embed small images as DataURL, larger files as session BlobURL
-      if (detectedType === 'image' && file.size <= 2.5 * 1024 * 1024) {
-        const dataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = () => reject(reader.error);
-          reader.readAsDataURL(file);
+      return { url: mediaKey, resolvedUrl: liveBlobUrl, mediaType: detectedType, persistent: true, cloud: false };
+    } catch (_) {
+      return { url: liveBlobUrl, resolvedUrl: liveBlobUrl, mediaType: detectedType, persistent: false, cloud: false };
+    }
+  }
+
+  async function saveMediaFile(file) {
+    const detectedType = file.type && file.type.startsWith('image/') ? 'image' : 'video';
+    if (!cloudMode) {
+      return saveMediaFileLocal(file);
+    }
+
+    const safeName = String(file.name || 'media')
+      .replace(/[^A-Za-z0-9._-]/g, '_')
+      .replace(/^_+/, '') || 'media';
+    const targetPath = `media/${Date.now()}-${safeName}`;
+
+    // Primary path: direct browser-to-Vercel-Blob upload (supports large videos up to 500 MB)
+    try {
+      const blobClient = await import('https://esm.sh/@vercel/blob@2.3.1/client');
+      const uploaded = await blobClient.upload(targetPath, file, {
+        access: 'public',
+        handleUploadUrl: '/api/upload',
+        multipart: file.size > 5 * 1024 * 1024,
+      });
+      return {
+        url: uploaded.url,
+        resolvedUrl: uploaded.url,
+        mediaType: detectedType,
+        persistent: true,
+        cloud: true,
+      };
+    } catch (clientErr) {
+      // Fallback for smaller files (<= 4 MB) via direct streaming PUT /api/upload
+      if (file.size <= 4 * 1024 * 1024) {
+        const res = await fetch('/api/upload?filename=' + encodeURIComponent(safeName), {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': file.type || 'application/octet-stream' },
+          body: file,
         });
-        return { url: dataUrl, resolvedUrl: dataUrl, mediaType: detectedType, persistent: true };
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.url) {
+          throw new Error(data.error || '클라우드 업로드에 실패했습니다.');
+        }
+        return {
+          url: data.url,
+          resolvedUrl: data.url,
+          mediaType: detectedType,
+          persistent: true,
+          cloud: true,
+        };
       }
-      return { url: liveBlobUrl, resolvedUrl: liveBlobUrl, mediaType: detectedType, persistent: false };
+      throw new Error(clientErr?.message || '대용량 클라우드 업로드에 실패했습니다.');
     }
   }
 
@@ -189,34 +239,40 @@
         blobUrlCache.set(safe, objUrl);
         return objUrl;
       }
-    } catch (_) {
-      // ignore fallback
-    }
+    } catch (_) {}
     return '';
   }
 
   async function deleteMediaFile(url) {
-    if (!String(url || '').startsWith('idb://')) return;
-    if (blobUrlCache.has(url)) {
-      try { URL.revokeObjectURL(blobUrlCache.get(url)); } catch (_) {}
-      blobUrlCache.delete(url);
+    const raw = String(url || '');
+    if (cloudMode && raw.includes('.public.blob.vercel-storage.com')) {
+      try {
+        await fetch('/api/media-delete', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: raw }),
+        });
+      } catch (_) {}
+      return;
+    }
+    if (!raw.startsWith('idb://')) return;
+    if (blobUrlCache.has(raw)) {
+      try { URL.revokeObjectURL(blobUrlCache.get(raw)); } catch (_) {}
+      blobUrlCache.delete(raw);
     }
     try {
       const db = await openMediaDB();
       await new Promise((resolve) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).delete(url);
+        tx.objectStore(STORE_NAME).delete(raw);
         tx.oncomplete = () => resolve();
         tx.onerror = () => resolve();
       });
     } catch (_) {}
   }
 
-  // --- STATE MANAGEMENT ---
-  function clone(obj) {
-    return JSON.parse(JSON.stringify(obj));
-  }
-
+  // --- STATE MANAGEMENT (CLOUD FIRST + LOCAL FALLBACK) ---
   function normalizeWork(w) {
     const url = w.mediaUrl || w.videoUrl || '';
     const mediaType = inferMediaType(url, w.mediaType);
@@ -237,7 +293,38 @@
     let works = clone(DEFAULT_WORKS);
     let about = clone(DEFAULT_ABOUT);
     let messages = [];
+    const resolvedMap = {};
 
+    if (canUseCloudApi()) {
+      try {
+        const res = await fetch('/api/state', {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.cloudEnabled) {
+            cloudMode = true;
+            adminAuthenticated = Boolean(data.isAdmin);
+            if (Array.isArray(data.works) && data.works.length > 0) {
+              works = data.works.map(normalizeWork);
+            }
+            if (data.about && typeof data.about === 'object') {
+              about = Object.assign(clone(DEFAULT_ABOUT), data.about);
+            }
+            if (adminAuthenticated) {
+              messages = await loadMessages();
+            }
+            return { works, about, messages, resolvedMap, cloudMode: true, isAdmin: adminAuthenticated };
+          }
+        }
+      } catch (_) {
+        // Fall back smoothly to local storage if running locally without /api
+      }
+    }
+
+    cloudMode = false;
     try {
       const sw = localStorage.getItem(STORAGE_KEYS.works);
       const sa = localStorage.getItem(STORAGE_KEYS.about);
@@ -247,14 +334,12 @@
       if (sm) messages = JSON.parse(sm);
     } catch (_) {}
 
-    // Resolve any IndexedDB media references
-    const resolvedMap = {};
     for (const w of works) {
       if (w.mediaUrl && w.mediaUrl.startsWith('idb://')) {
         resolvedMap[w.mediaUrl] = await resolveMediaUrl(w.mediaUrl);
       }
     }
-    return { works, about, messages, resolvedMap };
+    return { works, about, messages, resolvedMap, cloudMode: false, isAdmin: false };
   }
 
   function getPlayableUrl(w, resolvedMap) {
@@ -265,18 +350,103 @@
     return raw;
   }
 
-  function saveWorks(works) {
+  async function saveWorks(works) {
+    if (cloudMode) {
+      const res = await fetch('/api/state', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ works }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || '클라우드 저장에 실패했습니다. 다시 로그인해 주세요.');
+      }
+      return data;
+    }
     try { localStorage.setItem(STORAGE_KEYS.works, JSON.stringify(works)); } catch (_) {}
+    return { ok: true };
   }
 
-  function saveAbout(about) {
+  async function saveAbout(about) {
+    if (cloudMode) {
+      const res = await fetch('/api/state', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ about }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || '작가 정보 클라우드 저장에 실패했습니다.');
+      }
+      return data;
+    }
     try { localStorage.setItem(STORAGE_KEYS.about, JSON.stringify(about)); } catch (_) {}
+    return { ok: true };
+  }
+
+  async function loadMessages() {
+    if (!cloudMode) {
+      try {
+        const sm = localStorage.getItem(STORAGE_KEYS.messages);
+        return sm ? JSON.parse(sm) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+    try {
+      const res = await fetch('/api/messages', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data.messages) ? data.messages : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  async function submitMessage(payload) {
+    if (cloudMode) {
+      const res = await fetch('/api/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '메세지 전송에 실패했습니다.');
+      return data.message;
+    }
+    const msg = Object.assign({ id: 'msg-' + Date.now(), date: new Date().toLocaleDateString('ko-KR') }, payload);
+    const list = await loadMessages();
+    list.unshift(msg);
+    try { localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(list)); } catch (_) {}
+    return msg;
+  }
+
+  async function deleteMessageRemote(id, currentList) {
+    if (cloudMode) {
+      const res = await fetch('/api/messages?id=' + encodeURIComponent(id), {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '메세지 삭제에 실패했습니다.');
+      return data.messages || [];
+    }
+    const next = (currentList || []).filter((x) => x.id !== id);
+    try { localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(next)); } catch (_) {}
+    return next;
   }
 
   function saveMessages(messages) {
     try { localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(messages)); } catch (_) {}
   }
 
+  // --- OFFLINE SHA-256 FALLBACK + SERVER AUTH ---
   const AUTH_SALT = 'soobbi_studio_auth_v2::';
   const ADMIN_HASH = '60c1bcf74faff7ea361f7839127a36be50b33a376dad51a27ceed7fd09f3ee12';
 
@@ -335,6 +505,51 @@
     return candidate === ADMIN_HASH;
   }
 
+  async function verifyAdminPasswordAsync(pw) {
+    if (cloudMode) {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pw }),
+      });
+      if (res.ok) {
+        adminAuthenticated = true;
+        return true;
+      }
+      return false;
+    }
+    const ok = verifyAdminPassword(pw);
+    adminAuthenticated = ok;
+    return ok;
+  }
+
+  async function checkAdminSession() {
+    if (!cloudMode) return adminAuthenticated;
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      adminAuthenticated = Boolean(data.authenticated);
+      return adminAuthenticated;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function logoutAdminSession() {
+    adminAuthenticated = false;
+    if (cloudMode) {
+      try {
+        await fetch('/api/auth', { method: 'DELETE', credentials: 'same-origin' });
+      } catch (_) {}
+    }
+  }
+
   function updateAdminPassword(newPw) {
     const trimmed = String(newPw || '').trim();
     if (trimmed.length < 4) return false;
@@ -344,6 +559,21 @@
     } catch (_) {
       return false;
     }
+  }
+
+  async function updateAdminPasswordAsync(newPw) {
+    const trimmed = String(newPw || '').trim();
+    if (trimmed.length < 4) return false;
+    if (cloudMode) {
+      const res = await fetch('/api/auth', {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newPassword: trimmed }),
+      });
+      return res.ok;
+    }
+    return updateAdminPassword(trimmed);
   }
 
   function exportBackup(works, about) {
@@ -469,7 +699,6 @@
         if (e.button && e.button !== 0) return;
         startHold();
       });
-      // ANY click on the enter button smoothly completes and enters immediately
       holdButton.addEventListener('click', (e) => {
         e.preventDefault();
         triggerSmoothEnter();
@@ -491,7 +720,6 @@
       return e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar' || e.keyCode === 32;
     }
 
-    // Capture phase ensures Spacebar NEVER triggers browser Page-Down scroll while held through intro exit
     global.addEventListener('keydown', (e) => {
       if (isSpaceEvent(e)) {
         const withinGrace = !active && (spaceHeld || (performance.now() - finishedAt < 650));
@@ -576,11 +804,19 @@
     saveWorks,
     saveAbout,
     saveMessages,
+    loadMessages,
+    submitMessage,
+    deleteMessageRemote,
     verifyAdminPassword,
+    verifyAdminPasswordAsync,
+    checkAdminSession,
+    logoutAdminSession,
     updateAdminPassword,
+    updateAdminPasswordAsync,
     exportBackup,
     createIntroController,
     observeVideos,
     clone,
+    isCloudMode: () => cloudMode,
   };
 })(window);
