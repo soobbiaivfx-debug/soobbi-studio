@@ -1,0 +1,535 @@
+/**
+ * soobbi_studio — Shared Core CMS, Persistent Media Storage (IndexedDB),
+ * Safe Rendering, and Smooth Intro Controller.
+ * Works seamlessly on both http(s):// and file:// protocols.
+ */
+(function (global) {
+  'use strict';
+
+  const STORAGE_KEYS = {
+    works: 'soobbi_works_v20',
+    about: 'soobbi_about_v20',
+    messages: 'soobbi_messages_v20',
+    adminPw: 'soobbi_admin_pw_v20',
+  };
+
+  const DEFAULT_WORKS = [
+    {
+      id: 'work-01',
+      title: '고예일_cut_02_완성.mov',
+      category: 'FILM',
+      year: '2025',
+      mediaType: 'video',
+      description: 'a short film project for visual storytelling — analog cinema framing fused with kinetic compositing.',
+      mediaUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+      posterUrl: './assets/clouds-mono.jpg',
+      published: true,
+    },
+    {
+      id: 'work-02',
+      title: 'LIQUID_MONOLITH_01.jpg',
+      category: '3D / VFX',
+      year: '2026',
+      mediaType: 'image',
+      description: 'molten liquid-chrome torus sculpture suspended in brutalist obsidian architecture.',
+      mediaUrl: './assets/artwork-vfx-01.jpg',
+      posterUrl: './assets/artwork-vfx-01.jpg',
+      published: true,
+    },
+    {
+      id: 'work-03',
+      title: 'SOOBBI_KINETIC_VFX_01.mp4',
+      category: 'VFX / 3D',
+      year: '2025',
+      mediaType: 'video',
+      description: 'experimental houdini simulation and generative ai pipeline reel.',
+      mediaUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+      posterUrl: './assets/clouds-violet.jpg',
+      published: true,
+    },
+    {
+      id: 'work-04',
+      title: 'PRISM_LIGHT_ARCHIVE_02.jpg',
+      category: 'AI VISUAL',
+      year: '2026',
+      mediaType: 'image',
+      description: 'generative caustics and holographic glass wave installation study in spatial daylight.',
+      mediaUrl: './assets/artwork-ai-02.jpg',
+      posterUrl: './assets/artwork-ai-02.jpg',
+      published: true,
+    },
+    {
+      id: 'work-05',
+      title: 'SURREAL_SPACE_ARCHIVE.mov',
+      category: 'MOTION',
+      year: '2025',
+      mediaType: 'video',
+      description: 'surreal luxury fashion editorial motion graphics and spatial soundscape.',
+      mediaUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+      posterUrl: './assets/clouds-violet.jpg',
+      published: true,
+    },
+  ];
+
+  const DEFAULT_ABOUT = {
+    name: 'soobbi_studio',
+    manifesto: '인공지능 제너레이티브 영상과 하이엔드 VFX 파이프라인의 교차점에서 새로운 시각적 실재를 조각합니다.',
+    bio: 'soobbi_studio는 서울을 기반으로 활동하는 AI & VFX 미디어 아티스트 스튜디오입니다. 최신 생성형 AI 모델과 전문 시각효과 파이프라인을 융합하여 실험적인 시네마틱 모션 아카이브와 스틸 비주얼을 구축합니다.',
+    email: 'hello@soobbi-studio.com',
+    disciplines: ['FILM', 'VFX', '3D', 'MOTION GRAPHIC', 'AI VISUAL', 'VISUAL STORYTELLING'],
+    screenings: [
+      { year: '2026 | SEOUL', title: 'AI & VFX Solo Screening' },
+      { year: '2025 | TOKYO', title: 'Cinematic Motion Festival Invited Artist' },
+    ],
+  };
+
+  // --- SECURITY HELPERS ---
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function sanitizeUrl(url) {
+    const trimmed = String(url ?? '').trim();
+    if (!trimmed) return '';
+    if (/^(https?:|blob:|data:(image|video)\/|\.\/|\.\.\/|\/|idb:\/\/)/i.test(trimmed)) {
+      return trimmed;
+    }
+    return '';
+  }
+
+  function inferMediaType(url, explicitType) {
+    if (explicitType === 'image' || explicitType === 'video') return explicitType;
+    const u = String(url || '').toLowerCase();
+    if (u.startsWith('data:image/') || /\.(png|jpe?g|webp|gif|avif|svg)(\?.*)?$/.test(u)) {
+      return 'image';
+    }
+    return 'video';
+  }
+
+  function formatIndex(idx) {
+    return String(idx + 1).padStart(2, '0');
+  }
+
+  // --- INDEXEDDB PERSISTENT MEDIA STORE ---
+  const DB_NAME = 'soobbi_studio_media_db';
+  const STORE_NAME = 'media_files';
+  const blobUrlCache = new Map();
+
+  function openMediaDB() {
+    return new Promise((resolve, reject) => {
+      if (!global.indexedDB) {
+        reject(new Error('IndexedDB unavailable'));
+        return;
+      }
+      try {
+        const req = global.indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('DB open failed'));
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  async function saveMediaFile(file) {
+    const detectedType = file.type && file.type.startsWith('image/') ? 'image' : 'video';
+    const mediaKey = 'idb://media-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+    const liveBlobUrl = URL.createObjectURL(file);
+
+    try {
+      const db = await openMediaDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put({ blob: file, name: file.name, type: file.type, mediaType: detectedType }, mediaKey);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+      blobUrlCache.set(mediaKey, liveBlobUrl);
+      return { url: mediaKey, resolvedUrl: liveBlobUrl, mediaType: detectedType, persistent: true };
+    } catch (err) {
+      // Fallback: embed small images as DataURL, larger files as session BlobURL
+      if (detectedType === 'image' && file.size <= 2.5 * 1024 * 1024) {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsDataURL(file);
+        });
+        return { url: dataUrl, resolvedUrl: dataUrl, mediaType: detectedType, persistent: true };
+      }
+      return { url: liveBlobUrl, resolvedUrl: liveBlobUrl, mediaType: detectedType, persistent: false };
+    }
+  }
+
+  async function resolveMediaUrl(url) {
+    const safe = sanitizeUrl(url);
+    if (!safe.startsWith('idb://')) return safe;
+    if (blobUrlCache.has(safe)) return blobUrlCache.get(safe);
+    try {
+      const db = await openMediaDB();
+      const record = await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(safe);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      if (record && record.blob) {
+        const objUrl = URL.createObjectURL(record.blob);
+        blobUrlCache.set(safe, objUrl);
+        return objUrl;
+      }
+    } catch (_) {
+      // ignore fallback
+    }
+    return '';
+  }
+
+  async function deleteMediaFile(url) {
+    if (!String(url || '').startsWith('idb://')) return;
+    if (blobUrlCache.has(url)) {
+      try { URL.revokeObjectURL(blobUrlCache.get(url)); } catch (_) {}
+      blobUrlCache.delete(url);
+    }
+    try {
+      const db = await openMediaDB();
+      await new Promise((resolve) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(url);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch (_) {}
+  }
+
+  // --- STATE MANAGEMENT ---
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function normalizeWork(w) {
+    const url = w.mediaUrl || w.videoUrl || '';
+    const mediaType = inferMediaType(url, w.mediaType);
+    return {
+      id: w.id || 'work-' + Date.now(),
+      title: String(w.title || 'UNTITLED'),
+      category: String(w.category || (mediaType === 'image' ? 'IMAGE' : 'FILM')),
+      year: String(w.year || '2026'),
+      mediaType,
+      description: String(w.description || ''),
+      mediaUrl: url,
+      posterUrl: w.posterUrl || (mediaType === 'image' ? url : ''),
+      published: w.published !== false,
+    };
+  }
+
+  async function loadAllState() {
+    let works = clone(DEFAULT_WORKS);
+    let about = clone(DEFAULT_ABOUT);
+    let messages = [];
+
+    try {
+      const sw = localStorage.getItem(STORAGE_KEYS.works);
+      const sa = localStorage.getItem(STORAGE_KEYS.about);
+      const sm = localStorage.getItem(STORAGE_KEYS.messages);
+      if (sw) works = JSON.parse(sw).map(normalizeWork);
+      if (sa) about = Object.assign(clone(DEFAULT_ABOUT), JSON.parse(sa));
+      if (sm) messages = JSON.parse(sm);
+    } catch (_) {}
+
+    // Resolve any IndexedDB media references
+    const resolvedMap = {};
+    for (const w of works) {
+      if (w.mediaUrl && w.mediaUrl.startsWith('idb://')) {
+        resolvedMap[w.mediaUrl] = await resolveMediaUrl(w.mediaUrl);
+      }
+    }
+    return { works, about, messages, resolvedMap };
+  }
+
+  function getPlayableUrl(w, resolvedMap) {
+    const raw = sanitizeUrl(w.mediaUrl || w.videoUrl || '');
+    if (raw.startsWith('idb://')) {
+      return (resolvedMap && resolvedMap[raw]) || blobUrlCache.get(raw) || '';
+    }
+    return raw;
+  }
+
+  function saveWorks(works) {
+    try { localStorage.setItem(STORAGE_KEYS.works, JSON.stringify(works)); } catch (_) {}
+  }
+
+  function saveAbout(about) {
+    try { localStorage.setItem(STORAGE_KEYS.about, JSON.stringify(about)); } catch (_) {}
+  }
+
+  function saveMessages(messages) {
+    try { localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(messages)); } catch (_) {}
+  }
+
+  function verifyAdminPassword(pw) {
+    let customPw = null;
+    try { customPw = localStorage.getItem(STORAGE_KEYS.adminPw); } catch (_) {}
+    if (customPw) return pw === customPw;
+    return pw === 'admin123' || pw === 'soobbi2026';
+  }
+
+  function updateAdminPassword(newPw) {
+    const trimmed = String(newPw || '').trim();
+    if (trimmed.length < 4) return false;
+    try {
+      localStorage.setItem(STORAGE_KEYS.adminPw, trimmed);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function exportBackup(works, about) {
+    const payload = {
+      studio: 'soobbi_studio',
+      exportedAt: new Date().toISOString(),
+      works,
+      about,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'soobbi_studio_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  // --- BULLETPROOF 60FPS HOLD / TAP / CLICK / ENTER INTRO CONTROLLER ---
+  function createIntroController(options) {
+    const {
+      holdButton,
+      skipButton,
+      durationMs = 750,
+      onProgress,
+      onComplete,
+    } = options;
+
+    let active = true;
+    let holding = false;
+    let autoCompleting = false;
+    let progress = 0;
+    let lastTs = 0;
+    let rafId = 0;
+    let keyDownAt = 0;
+    let spaceHeld = false;
+    let finishedAt = 0;
+
+    function pinTopImmediate() {
+      const html = document.documentElement;
+      const prevBehavior = html.style.scrollBehavior;
+      html.style.scrollBehavior = 'auto';
+      window.scrollTo(0, 0);
+      html.scrollTop = 0;
+      document.body.scrollTop = 0;
+      requestAnimationFrame(() => {
+        window.scrollTo(0, 0);
+        html.scrollTop = 0;
+        html.style.scrollBehavior = prevBehavior;
+      });
+    }
+
+    function tick(ts) {
+      if (!active) return;
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(64, ts - lastTs);
+      lastTs = ts;
+
+      if (autoCompleting) {
+        progress = Math.min(100, progress + (dt / 220) * 100);
+      } else if (holding) {
+        progress = Math.min(100, progress + (dt / durationMs) * 100);
+      } else if (progress > 0) {
+        progress = Math.max(0, progress - (dt / 280) * 100);
+      }
+
+      if (onProgress) onProgress(progress, holding || autoCompleting);
+
+      if (progress >= 100) {
+        finish();
+        return;
+      }
+
+      if (holding || autoCompleting || progress > 0) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+        lastTs = 0;
+      }
+    }
+
+    function startHold() {
+      if (!active || holding || autoCompleting) return;
+      holding = true;
+      lastTs = 0;
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    }
+
+    function triggerSmoothEnter() {
+      if (!active || autoCompleting) return;
+      autoCompleting = true;
+      holding = false;
+      lastTs = 0;
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    }
+
+    function stopHold() {
+      if (!active || !holding || autoCompleting) return;
+      holding = false;
+      lastTs = 0;
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    }
+
+    function finish() {
+      if (!active) return;
+      active = false;
+      holding = false;
+      autoCompleting = false;
+      finishedAt = performance.now();
+      if (rafId) cancelAnimationFrame(rafId);
+      progress = 100;
+      if (holdButton && typeof holdButton.blur === 'function') {
+        try { holdButton.blur(); } catch (_) {}
+      }
+      if (onProgress) onProgress(100, false);
+      if (onComplete) onComplete();
+      pinTopImmediate();
+      setTimeout(pinTopImmediate, 80);
+      setTimeout(pinTopImmediate, 250);
+    }
+
+    if (holdButton) {
+      holdButton.addEventListener('pointerdown', (e) => {
+        if (e.button && e.button !== 0) return;
+        startHold();
+      });
+      // ANY click on the enter button smoothly completes and enters immediately
+      holdButton.addEventListener('click', (e) => {
+        e.preventDefault();
+        triggerSmoothEnter();
+      });
+      try { holdButton.focus({ preventScroll: true }); } catch (_) {}
+    }
+
+    if (skipButton) {
+      skipButton.addEventListener('click', (e) => {
+        e.preventDefault();
+        finish();
+      });
+    }
+
+    global.addEventListener('pointerup', stopHold);
+    global.addEventListener('pointercancel', stopHold);
+
+    function isSpaceEvent(e) {
+      return e.code === 'Space' || e.key === ' ' || e.key === 'Spacebar' || e.keyCode === 32;
+    }
+
+    // Capture phase ensures Spacebar NEVER triggers browser Page-Down scroll while held through intro exit
+    global.addEventListener('keydown', (e) => {
+      if (isSpaceEvent(e)) {
+        const withinGrace = !active && (spaceHeld || (performance.now() - finishedAt < 650));
+        if (active || withinGrace) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (active && !e.repeat) {
+            spaceHeld = true;
+            keyDownAt = performance.now();
+            startHold();
+          }
+          if (!active) pinTopImmediate();
+        }
+        return;
+      }
+      if (!active) return;
+      if (e.key === 'Enter' || e.key === 'Escape' || e.keyCode === 13 || e.keyCode === 27) {
+        e.preventDefault();
+        triggerSmoothEnter();
+      }
+    }, true);
+
+    global.addEventListener('keyup', (e) => {
+      if (isSpaceEvent(e)) {
+        const wasSpaceHeld = spaceHeld;
+        spaceHeld = false;
+        if (active) {
+          e.preventDefault();
+          const heldMs = performance.now() - keyDownAt;
+          if (heldMs < 320 || progress >= 35) {
+            triggerSmoothEnter();
+          } else {
+            stopHold();
+          }
+        } else if (wasSpaceHeld || (performance.now() - finishedAt < 750)) {
+          e.preventDefault();
+          pinTopImmediate();
+        }
+      }
+    }, true);
+
+    return {
+      finish,
+      triggerSmoothEnter,
+      isActive: () => active,
+    };
+  }
+
+  // --- AUTOPLAY VIDEOS ON VIEWPORT INTERSECTION ---
+  function observeVideos(rootEl) {
+    if (!rootEl || !('IntersectionObserver' in global)) return null;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const video = entry.target;
+          if (entry.isIntersecting) {
+            const p = video.play();
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } else {
+            video.pause();
+          }
+        });
+      },
+      { threshold: 0.2 }
+    );
+    rootEl.querySelectorAll('video[data-autoplay-visible]').forEach((v) => observer.observe(v));
+    return observer;
+  }
+
+  global.SoobbiCore = {
+    DEFAULT_WORKS,
+    DEFAULT_ABOUT,
+    escapeHtml,
+    sanitizeUrl,
+    inferMediaType,
+    formatIndex,
+    saveMediaFile,
+    resolveMediaUrl,
+    deleteMediaFile,
+    loadAllState,
+    getPlayableUrl,
+    saveWorks,
+    saveAbout,
+    saveMessages,
+    verifyAdminPassword,
+    updateAdminPassword,
+    exportBackup,
+    createIntroController,
+    observeVideos,
+    clone,
+  };
+})(window);
