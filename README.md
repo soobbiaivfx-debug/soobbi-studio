@@ -5,7 +5,7 @@ Acid-Glass × Liquid-Chrome interactive portfolio archive for **soobbi_studio** 
 ## Structure
 
 - `index.html` — Entry Gate (Spacebar / click liquid-chrome hold gauge), 3D floating sculptural hero stage, 60fps wireframe globe, fullscreen `REEL` / `GRID` archive, Lightbox, About, Contact, and Admin CMS.
-- `shared/cms-core.js` — Shared state engine with IndexedDB persistent video & image upload support (default Admin password: `admin123`).
+- `shared/cms-core.js` — Shared state engine with IndexedDB persistent video & image upload support and protected Admin CMS access.
 - `assets/` — Transparent 32-bit RGBA 3D sculptural overlays & archive media stills.
 - `vercel.json` — Vercel static deployment & asset caching configuration.
 

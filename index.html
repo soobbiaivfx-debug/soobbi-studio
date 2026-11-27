@@ -1059,7 +1059,7 @@
       <form onsubmit="handleAdminLogin(event)" class="space-y-4">
         <div>
           <label class="block font-mono text-xs uppercase text-ash mb-1.5">ADMIN PASSWORD</label>
-          <input id="adminPasswordInput" type="password" required placeholder="비밀번호 입력 (기본: admin123)" class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+          <input id="adminPasswordInput" type="password" required placeholder="관리자 비밀번호를 입력하세요" autocomplete="current-password" class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
         </div>
         <button type="submit" class="w-full py-3.5 bg-accent text-ink font-mono text-xs uppercase tracking-widest font-bold hover:opacity-90 transition-all cursor-pointer">
           LOGIN ADMIN CMS
@@ -1536,7 +1536,7 @@
         showToast('관리자 인증에 성공했습니다.');
         document.getElementById('adminPasswordInput').value = '';
       } else {
-        alert('비밀번호가 올바르지 않습니다. (기본: admin123)');
+        alert('비밀번호가 올바르지 않습니다.');
       }
     }
 
