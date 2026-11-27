@@ -8,6 +8,7 @@
   const STORAGE_KEYS = {
     works: 'soobbi_works_v20',
     about: 'soobbi_about_v20',
+    notes: 'soobbi_notes_v21',
     messages: 'soobbi_messages_v20',
     adminPw: 'soobbi_admin_hash_v21',
   };
@@ -72,15 +73,32 @@
 
   const DEFAULT_ABOUT = {
     name: 'soobbi_studio',
-    manifesto: '인공지능 제너레이티브 영상과 하이엔드 VFX 파이프라인의 교차점에서 새로운 시각적 실재를 조각합니다.',
-    bio: 'soobbi_studio는 서울을 기반으로 활동하는 AI & VFX 미디어 아티스트 스튜디오입니다. 최신 생성형 AI 모델과 전문 시각효과 파이프라인을 융합하여 실험적인 시네마틱 모션 아카이브와 스틸 비주얼을 구축합니다.',
+    manifesto: '머릿속에만 있던 무드를 현실의 프레임으로. 나만의 시각 언어를 실험하는 비주얼 아카이브입니다.',
+    bio: 'soobbi_studio는 AI, VFX, 3D, 영상을 넘나들며 실험적인 비주얼을 만드는 학생 크리에이터의 작업 공간입니다.\n\n거창한 형식보다 지금 내가 보고 싶은 장면에서 출발해, 생성형 AI와 3D·합성 툴을 자유롭게 섞어 나만의 무드와 리듬을 구현합니다.',
     email: 'hello@soobbi-studio.com',
+    avatarUrl: '',
+    socialLinks: [
+      { id: 'link-ig', label: 'INSTAGRAM', url: 'https://instagram.com/' },
+    ],
     disciplines: ['FILM', 'VFX', '3D', 'MOTION GRAPHIC', 'AI VISUAL', 'VISUAL STORYTELLING'],
     screenings: [
       { year: '2026 | SEOUL', title: 'AI & VFX Solo Screening' },
       { year: '2025 | TOKYO', title: 'Cinematic Motion Festival Invited Artist' },
     ],
   };
+
+  const DEFAULT_NOTES = [
+    {
+      id: 'note-welcome',
+      type: 'notice',
+      pinned: true,
+      title: 'soobbi_studio 포트폴리오 아카이브 오픈 안내',
+      body: '안녕하세요, soobbi_studio입니다.\n이 공간에서 새로운 작업 소식, 전시·상영 공지, 그리고 짧은 작업 노트를 꾸준히 공유할 예정입니다. 협업이나 프로젝트 문의는 CONTACT 탭을 이용해 주세요!',
+      imageUrl: '',
+      date: '2026. 11. 28.',
+      published: true,
+    },
+  ];
 
   let cloudMode = false;
   let adminAuthenticated = false;
@@ -289,9 +307,23 @@
     };
   }
 
+  function normalizeNote(n) {
+    return {
+      id: n.id || 'note-' + Date.now(),
+      type: n.type === 'notice' ? 'notice' : 'post',
+      pinned: Boolean(n.pinned),
+      title: String(n.title || 'UNTITLED'),
+      body: String(n.body || ''),
+      imageUrl: String(n.imageUrl || ''),
+      date: String(n.date || new Date().toLocaleDateString('ko-KR')),
+      published: n.published !== false,
+    };
+  }
+
   async function loadAllState() {
     let works = clone(DEFAULT_WORKS);
     let about = clone(DEFAULT_ABOUT);
+    let notes = clone(DEFAULT_NOTES);
     let messages = [];
     const resolvedMap = {};
 
@@ -312,11 +344,15 @@
             }
             if (data.about && typeof data.about === 'object') {
               about = Object.assign(clone(DEFAULT_ABOUT), data.about);
+              if (!Array.isArray(about.socialLinks)) about.socialLinks = clone(DEFAULT_ABOUT.socialLinks);
+            }
+            if (Array.isArray(data.notes)) {
+              notes = data.notes.map(normalizeNote);
             }
             if (adminAuthenticated) {
               messages = await loadMessages();
             }
-            return { works, about, messages, resolvedMap, cloudMode: true, isAdmin: adminAuthenticated };
+            return { works, about, notes, messages, resolvedMap, cloudMode: true, isAdmin: adminAuthenticated };
           }
         }
       } catch (_) {
@@ -328,9 +364,14 @@
     try {
       const sw = localStorage.getItem(STORAGE_KEYS.works);
       const sa = localStorage.getItem(STORAGE_KEYS.about);
+      const sn = localStorage.getItem(STORAGE_KEYS.notes);
       const sm = localStorage.getItem(STORAGE_KEYS.messages);
       if (sw) works = JSON.parse(sw).map(normalizeWork);
-      if (sa) about = Object.assign(clone(DEFAULT_ABOUT), JSON.parse(sa));
+      if (sa) {
+        about = Object.assign(clone(DEFAULT_ABOUT), JSON.parse(sa));
+        if (!Array.isArray(about.socialLinks)) about.socialLinks = clone(DEFAULT_ABOUT.socialLinks);
+      }
+      if (sn) notes = JSON.parse(sn).map(normalizeNote);
       if (sm) messages = JSON.parse(sm);
     } catch (_) {}
 
@@ -339,7 +380,15 @@
         resolvedMap[w.mediaUrl] = await resolveMediaUrl(w.mediaUrl);
       }
     }
-    return { works, about, messages, resolvedMap, cloudMode: false, isAdmin: false };
+    if (about.avatarUrl && about.avatarUrl.startsWith('idb://')) {
+      resolvedMap[about.avatarUrl] = await resolveMediaUrl(about.avatarUrl);
+    }
+    for (const n of notes) {
+      if (n.imageUrl && n.imageUrl.startsWith('idb://')) {
+        resolvedMap[n.imageUrl] = await resolveMediaUrl(n.imageUrl);
+      }
+    }
+    return { works, about, notes, messages, resolvedMap, cloudMode: false, isAdmin: false };
   }
 
   function getPlayableUrl(w, resolvedMap) {
@@ -383,6 +432,24 @@
       return data;
     }
     try { localStorage.setItem(STORAGE_KEYS.about, JSON.stringify(about)); } catch (_) {}
+    return { ok: true };
+  }
+
+  async function saveNotes(notes) {
+    if (cloudMode) {
+      const res = await fetch('/api/state', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notes }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || '공지 및 게시물 클라우드 저장에 실패했습니다.');
+      }
+      return data;
+    }
+    try { localStorage.setItem(STORAGE_KEYS.notes, JSON.stringify(notes)); } catch (_) {}
     return { ok: true };
   }
 
@@ -576,12 +643,13 @@
     return updateAdminPassword(trimmed);
   }
 
-  function exportBackup(works, about) {
+  function exportBackup(works, about, notes) {
     const payload = {
       studio: 'soobbi_studio',
       exportedAt: new Date().toISOString(),
       works,
       about,
+      notes: notes || [],
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -792,6 +860,7 @@
   global.SoobbiCore = {
     DEFAULT_WORKS,
     DEFAULT_ABOUT,
+    DEFAULT_NOTES,
     escapeHtml,
     sanitizeUrl,
     inferMediaType,
@@ -803,6 +872,7 @@
     getPlayableUrl,
     saveWorks,
     saveAbout,
+    saveNotes,
     saveMessages,
     loadMessages,
     submitMessage,
