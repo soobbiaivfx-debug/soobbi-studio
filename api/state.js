@@ -22,6 +22,7 @@ export async function GET(request) {
       {
         works: pub.works,
         about: pub.about,
+        notes: pub.notes,
         updatedAt: pub.updatedAt,
         cloudEnabled: isBlobConfigured(),
         isAdmin,
@@ -49,10 +50,11 @@ export async function PUT(request) {
     const next = await writePublicState({
       works: body?.works,
       about: body?.about,
+      notes: body?.notes,
     });
     metric('cms.state_write', 1, { outcome: 'success' });
     return Response.json(
-      { ok: true, works: next.works, about: next.about, updatedAt: next.updatedAt },
+      { ok: true, works: next.works, about: next.about, notes: next.notes, updatedAt: next.updatedAt },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {
