@@ -67,15 +67,32 @@ export const DEFAULT_WORKS = [
 
 export const DEFAULT_ABOUT = {
   name: 'soobbi_studio',
-  manifesto: '인공지능 제너레이티브 영상과 하이엔드 VFX 파이프라인의 교차점에서 새로운 시각적 실재를 조각합니다.',
-  bio: 'soobbi_studio는 서울을 기반으로 활동하는 AI & VFX 미디어 아티스트 스튜디오입니다. 최신 생성형 AI 모델과 전문 시각효과 파이프라인을 융합하여 실험적인 시네마틱 모션 아카이브와 스틸 비주얼을 구축합니다.',
+  manifesto: '머릿속에만 있던 무드를 현실의 프레임으로. 나만의 시각 언어를 실험하는 비주얼 아카이브입니다.',
+  bio: 'soobbi_studio는 AI, VFX, 3D, 영상을 넘나들며 실험적인 비주얼을 만드는 학생 크리에이터의 작업 공간입니다.\n\n거창한 형식보다 지금 내가 보고 싶은 장면에서 출발해, 생성형 AI와 3D·합성 툴을 자유롭게 섞어 나만의 무드와 리듬을 구현합니다.',
   email: 'hello@soobbi-studio.com',
+  avatarUrl: '',
+  socialLinks: [
+    { id: 'link-ig', label: 'INSTAGRAM', url: 'https://instagram.com/' },
+  ],
   disciplines: ['FILM', 'VFX', '3D', 'MOTION GRAPHIC', 'AI VISUAL', 'VISUAL STORYTELLING'],
   screenings: [
     { year: '2026 | SEOUL', title: 'AI & VFX Solo Screening' },
     { year: '2025 | TOKYO', title: 'Cinematic Motion Festival Invited Artist' },
   ],
 };
+
+export const DEFAULT_NOTES = [
+  {
+    id: 'note-welcome',
+    type: 'notice',
+    pinned: true,
+    title: 'soobbi_studio 포트폴리오 아카이브 오픈 안내',
+    body: '안녕하세요, soobbi_studio입니다.\n이 공간에서 새로운 작업 소식, 전시·상영 공지, 그리고 짧은 작업 노트를 꾸준히 공유할 예정입니다. 협업이나 프로젝트 문의는 CONTACT 탭을 이용해 주세요!',
+    imageUrl: '',
+    date: '2026. 11. 28.',
+    published: true,
+  },
+];
 
 function getSecret() {
   return process.env.ADMIN_SESSION_SECRET || process.env.BLOB_READ_WRITE_TOKEN || 'soobbi_fallback_dev_secret';
@@ -180,13 +197,40 @@ export function sanitizeWorks(input) {
   });
 }
 
+function sanitizeExternalUrl(url) {
+  const raw = String(url || '').trim().slice(0, 2000);
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(raw)) return 'https://' + raw;
+  return '';
+}
+
+function sanitizeImageUrl(url) {
+  const raw = String(url || '').trim().slice(0, 2000);
+  if (!raw) return '';
+  if (/^(https?:\/\/|\.\/|\/)/i.test(raw)) return raw;
+  return '';
+}
+
 export function sanitizeAbout(input) {
   if (!input || typeof input !== 'object') return DEFAULT_ABOUT;
+  const rawLinks = Array.isArray(input.socialLinks) ? input.socialLinks : DEFAULT_ABOUT.socialLinks;
+  const socialLinks = rawLinks
+    .slice(0, 20)
+    .map((item, i) => ({
+      id: String(item?.id || `link-${Date.now()}-${i}`).slice(0, 60),
+      label: String(item?.label || 'LINK').trim().slice(0, 40),
+      url: sanitizeExternalUrl(item?.url),
+    }))
+    .filter((item) => item.label && item.url);
+
   return {
     name: String(input.name || DEFAULT_ABOUT.name).trim().slice(0, 100),
     manifesto: String(input.manifesto || DEFAULT_ABOUT.manifesto).trim().slice(0, 600),
     bio: String(input.bio || DEFAULT_ABOUT.bio).trim().slice(0, 3000),
     email: String(input.email || DEFAULT_ABOUT.email).trim().slice(0, 160),
+    avatarUrl: sanitizeImageUrl(input.avatarUrl),
+    socialLinks,
     disciplines: Array.isArray(input.disciplines)
       ? input.disciplines.map((d) => String(d).trim().slice(0, 50)).filter(Boolean).slice(0, 20)
       : DEFAULT_ABOUT.disciplines,
@@ -197,6 +241,20 @@ export function sanitizeAbout(input) {
         }))
       : DEFAULT_ABOUT.screenings,
   };
+}
+
+export function sanitizeNotes(input) {
+  if (!Array.isArray(input)) return DEFAULT_NOTES;
+  return input.slice(0, 100).map((n, i) => ({
+    id: String(n?.id || `note-${Date.now()}-${i}`).slice(0, 80),
+    type: n?.type === 'notice' ? 'notice' : 'post',
+    pinned: Boolean(n?.pinned),
+    title: String(n?.title || 'UNTITLED').trim().slice(0, 180),
+    body: String(n?.body || '').trim().slice(0, 5000),
+    imageUrl: sanitizeImageUrl(n?.imageUrl),
+    date: String(n?.date || new Date().toLocaleDateString('ko-KR')).trim().slice(0, 40),
+    published: n?.published !== false,
+  }));
 }
 
 async function readLatestJsonByPrefix(prefix) {
@@ -242,15 +300,17 @@ export async function readPublicState() {
   return {
     works: stored?.works ? sanitizeWorks(stored.works) : DEFAULT_WORKS,
     about: stored?.about ? sanitizeAbout(stored.about) : DEFAULT_ABOUT,
+    notes: Array.isArray(stored?.notes) ? sanitizeNotes(stored.notes) : DEFAULT_NOTES,
     updatedAt: stored?.updatedAt || null,
   };
 }
 
-export async function writePublicState({ works, about }) {
+export async function writePublicState({ works, about, notes }) {
   const current = await readPublicState();
   const next = {
-    works: works ? sanitizeWorks(works) : current.works,
-    about: about ? sanitizeAbout(about) : current.about,
+    works: works !== undefined ? sanitizeWorks(works) : current.works,
+    about: about !== undefined ? sanitizeAbout(about) : current.about,
+    notes: notes !== undefined ? sanitizeNotes(notes) : current.notes,
     updatedAt: new Date().toISOString(),
   };
   await writeSnapshotJson('cms/public-state-', next);
