@@ -867,7 +867,7 @@
       <div>
         <div class="flex items-center gap-2 font-mono text-[11px] text-accent uppercase tracking-[0.2em] mb-1">
           <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
-          <span>CURATOR CMS · VIDEO &amp; IMAGE INDEXEDDB PERSISTENCE</span>
+          <span id="adminCloudBadge">CURATOR CMS · VERCEL BLOB CLOUD SYNC · GLOBAL PERSISTENCE</span>
         </div>
         <h2 class="font-display text-3xl md:text-4xl font-extrabold tracking-tight text-white">soobbi_studio ADMIN</h2>
       </div>
@@ -904,8 +904,8 @@
     <div id="adminPanelWorks" class="space-y-4">
       <div class="border border-white/15 bg-surface/50 overflow-hidden">
         <div class="bg-white/[0.03] px-6 py-3.5 border-b border-white/10 font-mono text-xs uppercase font-bold tracking-wider text-white flex justify-between">
-          <span>등록된 작품 목록 (영상 &amp; 이미지 실시간 연동)</span>
-          <span class="text-ash font-normal">새로고침 후에도 업로드 미디어 유지</span>
+          <span>등록된 작품 목록 (클라우드 영상 &amp; 이미지 실시간 연동)</span>
+          <span class="text-ash font-normal">저장 시 전 세계 모든 기기·방문자에게 즉시 반영</span>
         </div>
         <div id="adminWorkList" class="divide-y divide-white/10"></div>
       </div>
@@ -1519,7 +1519,15 @@
       document.getElementById('editAboutEmail').value = aboutData.email;
     }
 
-    function openAdminLogin() {
+    async function openAdminLogin() {
+      const authed = await window.SoobbiCore.checkAdminSession();
+      if (authed) {
+        messages = await window.SoobbiCore.loadMessages();
+        renderAdminInbox();
+        updateBadges();
+        switchView('admin');
+        return;
+      }
       document.getElementById('adminLoginModal').classList.remove('hidden');
       setTimeout(() => document.getElementById('adminPasswordInput').focus(), 60);
     }
@@ -1527,20 +1535,26 @@
       document.getElementById('adminLoginModal').classList.add('hidden');
     }
 
-    function handleAdminLogin(e) {
+    async function handleAdminLogin(e) {
       e.preventDefault();
-      const pw = document.getElementById('adminPasswordInput').value;
-      if (window.SoobbiCore.verifyAdminPassword(pw)) {
+      const input = document.getElementById('adminPasswordInput');
+      const pw = input.value;
+      const ok = await window.SoobbiCore.verifyAdminPasswordAsync(pw);
+      if (ok) {
         closeAdminLogin();
+        messages = await window.SoobbiCore.loadMessages();
+        renderAdminInbox();
+        updateBadges();
         switchView('admin');
-        showToast('관리자 인증에 성공했습니다.');
-        document.getElementById('adminPasswordInput').value = '';
+        showToast(window.SoobbiCore.isCloudMode() ? '클라우드 관리자 인증에 성공했습니다.' : '관리자 인증에 성공했습니다.');
+        input.value = '';
       } else {
         alert('비밀번호가 올바르지 않습니다.');
       }
     }
 
-    function logoutAdmin() {
+    async function logoutAdmin() {
+      await window.SoobbiCore.logoutAdminSession();
       switchView('works');
       showToast('관리자 모드에서 로그아웃되었습니다.');
     }
@@ -1621,33 +1635,42 @@
       const file = e.target.files[0];
       if (!file) return;
       const status = document.getElementById('uploadStatus');
-      status.textContent = `⏳ "${file.name}" 저장 중...`;
+      status.textContent = window.SoobbiCore.isCloudMode()
+        ? `⏳ "${file.name}" 클라우드 업로드 중... (대용량 영상은 잠시 기다려 주세요)`
+        : `⏳ "${file.name}" 저장 중...`;
       status.classList.remove('hidden');
 
-      const result = await window.SoobbiCore.saveMediaFile(file);
-      resolvedMap[result.url] = result.resolvedUrl;
-      document.getElementById('fieldMediaUrl').value = result.url;
-      document.getElementById('fieldMediaType').value = result.mediaType;
-      if (!document.getElementById('fieldTitle').value) {
-        document.getElementById('fieldTitle').value = file.name;
-      }
-      if (result.mediaType === 'image' && document.getElementById('fieldCategory').value === 'FILM') {
-        document.getElementById('fieldCategory').value = 'IMAGE / ART';
-      }
+      try {
+        const result = await window.SoobbiCore.saveMediaFile(file);
+        resolvedMap[result.url] = result.resolvedUrl;
+        document.getElementById('fieldMediaUrl').value = result.url;
+        document.getElementById('fieldMediaType').value = result.mediaType;
+        if (!document.getElementById('fieldTitle').value) {
+          document.getElementById('fieldTitle').value = file.name;
+        }
+        if (result.mediaType === 'image' && document.getElementById('fieldCategory').value === 'FILM') {
+          document.getElementById('fieldCategory').value = 'IMAGE / ART';
+        }
 
-      const prev = document.getElementById('uploadPreviewWrap');
-      prev.classList.remove('hidden');
-      prev.innerHTML = result.mediaType === 'image'
-        ? `<img src="${escapeHtml(result.resolvedUrl)}" class="max-h-40 border border-white/15 object-contain" />`
-        : `<video src="${escapeHtml(result.resolvedUrl)}" controls muted class="max-h-40 border border-white/15"></video>`;
+        const prev = document.getElementById('uploadPreviewWrap');
+        prev.classList.remove('hidden');
+        prev.innerHTML = result.mediaType === 'image'
+          ? `<img src="${escapeHtml(result.resolvedUrl)}" class="max-h-40 border border-white/15 object-contain" />`
+          : `<video src="${escapeHtml(result.resolvedUrl)}" controls muted class="max-h-40 border border-white/15"></video>`;
 
-      status.textContent = result.persistent
-        ? `✓ "${file.name}" 영구 저장 완료 (${result.mediaType.toUpperCase()})`
-        : `✓ "${file.name}" 세션 로드 완료 (${result.mediaType.toUpperCase()})`;
-      showToast('미디어 파일이 연결되었습니다.');
+        status.textContent = result.cloud
+          ? `✓ "${file.name}" 클라우드 업로드 완료 (${result.mediaType.toUpperCase()} · 모든 기기에서 실시간 표시)`
+          : (result.persistent
+              ? `✓ "${file.name}" 영구 저장 완료 (${result.mediaType.toUpperCase()})`
+              : `✓ "${file.name}" 세션 로드 완료 (${result.mediaType.toUpperCase()})`);
+        showToast(result.cloud ? '클라우드 업로드가 완료되었습니다.' : '미디어 파일이 연결되었습니다.');
+      } catch (err) {
+        status.textContent = `✕ 업로드 실패: ${err?.message || '다시 시도해 주세요.'}`;
+        alert(err?.message || '파일 업로드에 실패했습니다.');
+      }
     }
 
-    function saveWorkForm(e) {
+    async function saveWorkForm(e) {
       e.preventDefault();
       const id = document.getElementById('editWorkId').value;
       const mediaUrl = document.getElementById('fieldMediaUrl').value.trim();
@@ -1663,73 +1686,96 @@
         description: document.getElementById('fieldDescription').value.trim(),
         published: document.getElementById('fieldPublished').checked,
       };
+      const prevWorks = window.SoobbiCore.clone(works);
       if (id) {
         const idx = works.findIndex((x) => x.id === id);
         if (idx !== -1) works[idx] = data;
       } else {
         works.unshift(data);
       }
-      window.SoobbiCore.saveWorks(works);
-      closeWorkModal();
-      renderFilterBar();
-      renderWorksFeed();
-      renderAdminWorks();
-      showToast('작품이 저장되어 실시간 반영되었습니다.');
+      try {
+        await window.SoobbiCore.saveWorks(works);
+        closeWorkModal();
+        renderFilterBar();
+        renderWorksFeed();
+        renderAdminWorks();
+        showToast(window.SoobbiCore.isCloudMode()
+          ? '클라우드에 저장 완료! 이제 모든 기기에서 바로 보입니다.'
+          : '작품이 저장되어 실시간 반영되었습니다.');
+      } catch (err) {
+        works = prevWorks;
+        alert(err?.message || '저장에 실패했습니다. 다시 로그인해 주세요.');
+      }
     }
 
     async function deleteWork(id) {
       if (works.length <= 1) { alert('최소 1개의 작품은 유지되어야 합니다.'); return; }
       if (!confirm('이 작품을 삭제하시겠습니까?')) return;
+      const prevWorks = window.SoobbiCore.clone(works);
       const target = works.find((x) => x.id === id);
-      if (target) await window.SoobbiCore.deleteMediaFile(target.mediaUrl);
       works = works.filter((x) => x.id !== id);
-      window.SoobbiCore.saveWorks(works);
-      renderFilterBar();
-      renderWorksFeed();
-      renderAdminWorks();
-      showToast('작품이 삭제되었습니다.');
+      try {
+        await window.SoobbiCore.saveWorks(works);
+        if (target) await window.SoobbiCore.deleteMediaFile(target.mediaUrl);
+        renderFilterBar();
+        renderWorksFeed();
+        renderAdminWorks();
+        showToast('작품이 클라우드에서 삭제되었습니다.');
+      } catch (err) {
+        works = prevWorks;
+        alert(err?.message || '삭제에 실패했습니다.');
+      }
     }
 
-    function saveAboutSettings(e) {
+    async function saveAboutSettings(e) {
       e.preventDefault();
+      const prevAbout = window.SoobbiCore.clone(aboutData);
       aboutData = Object.assign({}, aboutData, {
         name: document.getElementById('editAboutName').value.trim(),
         manifesto: document.getElementById('editAboutManifesto').value.trim(),
         bio: document.getElementById('editAboutBio').value.trim(),
         email: document.getElementById('editAboutEmail').value.trim(),
       });
-      window.SoobbiCore.saveAbout(aboutData);
-      renderAboutContent();
-      showToast('작가 소개 정보가 업데이트되었습니다.');
+      try {
+        await window.SoobbiCore.saveAbout(aboutData);
+        renderAboutContent();
+        showToast('작가 소개 정보가 클라우드에 반영되었습니다.');
+      } catch (err) {
+        aboutData = prevAbout;
+        alert(err?.message || '저장에 실패했습니다.');
+      }
     }
 
-    function handleChangePassword(e) {
+    async function handleChangePassword(e) {
       e.preventDefault();
       const val = document.getElementById('newAdminPw').value;
-      if (window.SoobbiCore.updateAdminPassword(val)) {
+      const ok = await window.SoobbiCore.updateAdminPasswordAsync(val);
+      if (ok) {
         document.getElementById('newAdminPw').value = '';
-        showToast('관리자 비밀번호가 변경되었습니다.');
+        showToast('관리자 비밀번호가 안전하게 변경되었습니다.');
       } else {
         alert('비밀번호는 4자 이상이어야 합니다.');
       }
     }
 
-    function submitVisitorMessage(e) {
+    async function submitVisitorMessage(e) {
       e.preventDefault();
-      messages.unshift({
-        id: 'msg-' + Date.now(),
-        name: document.getElementById('msgName').value.trim(),
-        email: document.getElementById('msgEmail').value.trim(),
-        subject: document.getElementById('msgSubject').value.trim() || '프로젝트 협업 문의',
-        body: document.getElementById('msgBody').value.trim(),
-        date: new Date().toLocaleDateString('ko-KR'),
-      });
-      window.SoobbiCore.saveMessages(messages);
-      document.getElementById('messageForm').reset();
-      updateBadges();
-      renderAdminInbox();
-      showToast('작가에게 메세지가 전송되었습니다!');
-      switchView('works');
+      try {
+        const msg = await window.SoobbiCore.submitMessage({
+          name: document.getElementById('msgName').value.trim(),
+          email: document.getElementById('msgEmail').value.trim(),
+          subject: document.getElementById('msgSubject').value.trim() || '프로젝트 협업 문의',
+          body: document.getElementById('msgBody').value.trim(),
+        });
+        messages.unshift(msg);
+        document.getElementById('messageForm').reset();
+        updateBadges();
+        renderAdminInbox();
+        showToast('작가에게 메세지가 전송되었습니다!');
+        switchView('works');
+      } catch (err) {
+        alert(err?.message || '메세지 전송에 실패했습니다.');
+      }
     }
 
     function renderAdminInbox() {
@@ -1753,27 +1799,38 @@
       `).join('');
     }
 
-    function deleteMessage(id) {
+    async function deleteMessage(id) {
       if (!confirm('이 메세지를 삭제하시겠습니까?')) return;
-      messages = messages.filter((x) => x.id !== id);
-      window.SoobbiCore.saveMessages(messages);
-      renderAdminInbox();
-      updateBadges();
-      showToast('메세지가 삭제되었습니다.');
+      try {
+        messages = await window.SoobbiCore.deleteMessageRemote(id, messages);
+        renderAdminInbox();
+        updateBadges();
+        showToast('메세지가 삭제되었습니다.');
+      } catch (err) {
+        alert(err?.message || '메세지 삭제에 실패했습니다.');
+      }
     }
 
-    function resetToDefaultData() {
+    async function resetToDefaultData() {
       if (!confirm('기본 샘플 데이터로 복원하시겠습니까?')) return;
+      const prevWorks = window.SoobbiCore.clone(works);
+      const prevAbout = window.SoobbiCore.clone(aboutData);
       works = window.SoobbiCore.clone(window.SoobbiCore.DEFAULT_WORKS);
       aboutData = window.SoobbiCore.clone(window.SoobbiCore.DEFAULT_ABOUT);
-      window.SoobbiCore.saveWorks(works);
-      window.SoobbiCore.saveAbout(aboutData);
-      activeFilter = 'ALL';
-      renderFilterBar();
-      renderWorksFeed();
-      renderAboutContent();
-      renderAdminWorks();
-      showToast('기본 데이터로 복원되었습니다.');
+      try {
+        await window.SoobbiCore.saveWorks(works);
+        await window.SoobbiCore.saveAbout(aboutData);
+        activeFilter = 'ALL';
+        renderFilterBar();
+        renderWorksFeed();
+        renderAboutContent();
+        renderAdminWorks();
+        showToast('기본 데이터로 복원되어 클라우드에 반영되었습니다.');
+      } catch (err) {
+        works = prevWorks;
+        aboutData = prevAbout;
+        alert(err?.message || '복원에 실패했습니다.');
+      }
     }
 
     function updateBadges() {
