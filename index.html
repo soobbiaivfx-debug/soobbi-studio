@@ -757,14 +757,18 @@
 
   <!-- ================= VIEW 2: ABOUT ================= -->
   <section id="viewAbout" class="hidden pt-28 pb-24 px-6 md:px-12 max-w-6xl mx-auto min-h-screen relative z-10">
-    <div class="border-b border-white/15 pb-7 mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
+    <div class="border-b border-white/15 pb-7 mb-12 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
       <div>
         <span class="font-mono text-[11px] text-accent tracking-[0.25em] uppercase">02 // ARTIST DOSSIER &amp; PROFILE</span>
         <h2 id="aboutTitle" class="font-display text-4xl md:text-6xl font-extrabold tracking-tight mt-2 text-white">soobbi_studio</h2>
       </div>
-      <button onclick="switchView('contact')" class="px-6 py-3.5 bg-accent text-ink font-mono text-xs uppercase tracking-[0.18em] hover:opacity-90 transition-all cursor-pointer font-bold self-start md:self-auto">
-        [ 협업 및 프로젝트 문의 → ]
-      </button>
+      <!-- Primary Contact CTA + Dynamic Social / External Link Buttons (grows automatically as links are added!) -->
+      <div class="flex flex-wrap items-center gap-2.5 self-start lg:self-auto">
+        <button onclick="switchView('contact')" class="px-5 py-3.5 bg-accent text-ink font-mono text-xs uppercase tracking-[0.16em] hover:opacity-90 transition-all cursor-pointer font-bold">
+          [ 협업 및 프로젝트 문의 → ]
+        </button>
+        <div id="aboutSocialButtons" class="flex flex-wrap items-center gap-2.5"></div>
+      </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
@@ -784,6 +788,16 @@
       </div>
 
       <div class="lg:col-span-5 space-y-6">
+        <!-- Artist Portrait OS Frame -->
+        <div id="aboutPortraitCard" class="os-window">
+          <div class="os-titlebar">
+            <span>ARTIST_PORTRAIT.IMG</span>
+            <span>_ □ ×</span>
+          </div>
+          <div id="aboutPortraitBody" class="relative bg-[#0a0a0e]"></div>
+        </div>
+
+        <!-- Screenings & Direct Contact Dossier -->
         <div class="os-window">
           <div class="os-titlebar">
             <span>DOSSIER_SCREENINGS.LOG</span>
@@ -802,6 +816,25 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- 04 // ARTIST NOTICE & STUDIO LOG BOARD -->
+    <div class="mt-20 pt-12 border-t border-white/15">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <span class="font-mono text-[11px] text-accent tracking-[0.25em] uppercase">04 // ARTIST NOTICE &amp; STUDIO LOG</span>
+          <h3 class="font-display text-2xl md:text-3xl font-extrabold tracking-tight mt-2 text-white flex items-center gap-3">
+            <span>공지사항 · 작가 게시물</span>
+            <span id="aboutNotesCount" class="font-mono text-xs font-normal text-ash">(0)</span>
+          </h3>
+        </div>
+        <div class="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em]">
+          <button id="noteFilterAll" onclick="setNoteFilter('ALL')" class="px-3 py-1.5 border border-accent bg-accent/10 text-accent font-bold cursor-pointer">ALL</button>
+          <button id="noteFilterNotice" onclick="setNoteFilter('notice')" class="px-3 py-1.5 border border-white/15 text-ash hover:text-white cursor-pointer">NOTICE</button>
+          <button id="noteFilterPost" onclick="setNoteFilter('post')" class="px-3 py-1.5 border border-white/15 text-ash hover:text-white cursor-pointer">POST</button>
+        </div>
+      </div>
+      <div id="aboutNotesList" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
     </div>
   </section>
 
@@ -885,18 +918,21 @@
     </div>
 
     <div class="flex items-center gap-2 border-b border-white/15 pb-4 mb-8 font-mono text-xs overflow-x-auto">
-      <button id="adminTabWorks" onclick="switchAdminTab('works')" class="px-4 py-2 border border-accent bg-accent text-ink uppercase cursor-pointer font-bold">
+      <button id="adminTabWorks" onclick="switchAdminTab('works')" class="px-4 py-2 border border-accent bg-accent text-ink uppercase cursor-pointer font-bold whitespace-nowrap">
         01 // 작품 관리 (<span id="adminWorkCount">0</span>)
       </button>
-      <button id="adminTabAbout" onclick="switchAdminTab('about')" class="px-4 py-2 border border-white/15 hover:border-white uppercase cursor-pointer">
-        02 // 작가 소개 관리
+      <button id="adminTabAbout" onclick="switchAdminTab('about')" class="px-4 py-2 border border-white/15 hover:border-white uppercase cursor-pointer whitespace-nowrap">
+        02 // 작가 소개 · 사진 · 링크
       </button>
-      <button id="adminTabInbox" onclick="switchAdminTab('inbox')" class="px-4 py-2 border border-white/15 hover:border-white uppercase cursor-pointer flex items-center gap-2">
-        <span>03 // 받은 메세지함</span>
+      <button id="adminTabNotes" onclick="switchAdminTab('notes')" class="px-4 py-2 border border-white/15 hover:border-white uppercase cursor-pointer whitespace-nowrap">
+        03 // 공지 · 게시물 (<span id="adminNoteCount">0</span>)
+      </button>
+      <button id="adminTabInbox" onclick="switchAdminTab('inbox')" class="px-4 py-2 border border-white/15 hover:border-white uppercase cursor-pointer flex items-center gap-2 whitespace-nowrap">
+        <span>04 // 받은 메세지함</span>
         <span id="adminInboxBadge" class="hidden px-1.5 py-0.5 bg-accent text-ink text-[10px] font-bold rounded-full leading-none">0</span>
       </button>
-      <button id="adminTabSettings" onclick="switchAdminTab('settings')" class="px-4 py-2 border border-white/15 hover:border-white uppercase cursor-pointer">
-        04 // 웹사이트 설정
+      <button id="adminTabSettings" onclick="switchAdminTab('settings')" class="px-4 py-2 border border-white/15 hover:border-white uppercase cursor-pointer whitespace-nowrap">
+        05 // 웹사이트 설정
       </button>
     </div>
 
@@ -911,33 +947,85 @@
       </div>
     </div>
 
-    <!-- Tab 2: About -->
-    <div id="adminPanelAbout" class="hidden space-y-6 max-w-3xl">
-      <form onsubmit="saveAboutSettings(event)" class="border border-white/15 p-8 bg-surface/50 space-y-5">
-        <div class="font-mono text-xs uppercase text-accent font-bold tracking-wider border-b border-white/10 pb-2">ABOUT &amp; CONTACT 정보 편집</div>
-        <div>
-          <label class="block font-mono text-xs uppercase text-ash mb-1">스튜디오 / 작가명</label>
-          <input id="editAboutName" type="text" required class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+    <!-- Tab 2: About, Artist Photo & Dynamic Social Links -->
+    <div id="adminPanelAbout" class="hidden space-y-6 max-w-4xl">
+      <form onsubmit="saveAboutSettings(event)" class="border border-white/15 p-7 md:p-8 bg-surface/50 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <div class="font-mono text-xs uppercase text-accent font-bold tracking-wider">ABOUT 작가 프로필 · 사진 · 소셜 링크 편집</div>
+          <span class="font-mono text-[10px] text-ash">저장 시 모든 기기 ABOUT 화면에 실시간 반영</span>
         </div>
+
+        <!-- Artist Portrait Upload -->
+        <div class="p-5 border border-white/15 bg-ink/70 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block font-mono text-xs uppercase text-accent font-bold">작가 프로필 사진 (ABOUT 페이지 표시)</label>
+            <button type="button" onclick="clearAboutAvatar()" class="font-mono text-[10px] px-2.5 py-1 border border-white/20 text-ash hover:border-red-400 hover:text-red-400 cursor-pointer uppercase">사진 제거</button>
+          </div>
+          <input id="editAboutAvatarFile" type="file" accept="image/*" onchange="handleAboutAvatarUpload(event)" class="block w-full text-xs font-mono file:mr-4 file:py-2 file:px-4 file:border-0 file:text-xs file:font-bold file:bg-accent file:text-ink hover:file:opacity-90 cursor-pointer text-ash" />
+          <input id="editAboutAvatarUrl" type="text" placeholder="이미지 파일 업로드 시 자동 입력 (또는 이미지 URL 직접 입력)" class="w-full px-3.5 py-2.5 bg-surface border border-white/15 text-xs font-mono text-white focus:outline-none focus:border-accent" />
+          <p id="aboutAvatarStatus" class="font-mono text-xs text-accent hidden"></p>
+          <div id="aboutAvatarPreviewWrap" class="hidden pt-2"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label class="block font-mono text-xs uppercase text-ash mb-1">스튜디오 / 작가명</label>
+            <input id="editAboutName" type="text" required class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+          </div>
+          <div>
+            <label class="block font-mono text-xs uppercase text-ash mb-1">대표 이메일 (About &amp; Contact 동시 반영)</label>
+            <input id="editAboutEmail" type="email" required class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+          </div>
+        </div>
+
         <div>
-          <label class="block font-mono text-xs uppercase text-ash mb-1">아티스틱 매니페스토</label>
+          <label class="block font-mono text-xs uppercase text-ash mb-1">아티스틱 매니페스토 (대표 한 줄 문구)</label>
           <textarea id="editAboutManifesto" rows="3" required class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent"></textarea>
         </div>
+
         <div>
           <label class="block font-mono text-xs uppercase text-ash mb-1">작가 소개 (Biography)</label>
           <textarea id="editAboutBio" rows="5" required class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent"></textarea>
         </div>
-        <div>
-          <label class="block font-mono text-xs uppercase text-ash mb-1">대표 이메일 (About &amp; Contact 동시 반영)</label>
-          <input id="editAboutEmail" type="email" required class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+
+        <!-- Dynamic Social / External Link Buttons -->
+        <div class="p-5 border border-white/15 bg-ink/70 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <div>
+              <div class="font-mono text-xs uppercase text-accent font-bold">소셜 · 외부 링크 버튼 (INSTAGRAM, YOUTUBE 등)</div>
+              <div class="text-[11px] text-ash mt-0.5">링크를 추가할 때마다 ABOUT 상단에 버튼이 나란히 자동으로 늘어납니다.</div>
+            </div>
+            <button type="button" onclick="addSocialLinkRow()" class="px-3.5 py-2 border border-accent/60 bg-accent/10 text-accent hover:bg-accent hover:text-ink font-mono text-[11px] font-bold uppercase cursor-pointer transition-all">
+              + 링크 버튼 추가
+            </button>
+          </div>
+          <div id="adminSocialLinksList" class="space-y-3"></div>
         </div>
+
         <button type="submit" class="px-6 py-3.5 bg-accent text-ink font-mono text-xs uppercase tracking-wider hover:opacity-90 font-bold cursor-pointer">
-          변경사항 저장
+          변경사항 클라우드 저장
         </button>
       </form>
     </div>
 
-    <!-- Tab 3: Inbox -->
+    <!-- Tab 3: Artist Notices & Posts Manager -->
+    <div id="adminPanelNotes" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="font-mono text-xs text-ash">ABOUT 하단 <span class="text-white">공지사항 · 작가 게시물</span> 창에 올라가는 글을 작성하고 관리합니다.</div>
+        <button type="button" onclick="openNoteModal()" class="px-4 py-2.5 bg-accent text-ink font-mono text-xs uppercase tracking-wider hover:opacity-90 cursor-pointer font-bold">
+          + 새 공지 / 게시물 작성
+        </button>
+      </div>
+      <div class="border border-white/15 bg-surface/50 overflow-hidden">
+        <div class="bg-white/[0.03] px-6 py-3.5 border-b border-white/10 font-mono text-xs uppercase font-bold tracking-wider text-white flex justify-between">
+          <span>등록된 공지 · 작가 게시물 목록</span>
+          <span class="text-ash font-normal">상단 고정(PINNED) 글이 최상단에 표시됩니다</span>
+        </div>
+        <div id="adminNotesList" class="divide-y divide-white/10"></div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Inbox -->
     <div id="adminPanelInbox" class="hidden space-y-4">
       <div class="border border-white/15 bg-surface/50 overflow-hidden">
         <div class="bg-white/[0.03] px-6 py-3.5 border-b border-white/10 font-mono text-xs uppercase font-bold tracking-wider text-white">
@@ -947,7 +1035,7 @@
       </div>
     </div>
 
-    <!-- Tab 4: Settings (Functional) -->
+    <!-- Tab 5: Settings (Functional) -->
     <div id="adminPanelSettings" class="hidden space-y-6 max-w-3xl">
       <form onsubmit="handleChangePassword(event)" class="border border-white/15 p-8 bg-surface/50 space-y-5">
         <div class="font-mono text-xs uppercase text-accent font-bold tracking-wider border-b border-white/10 pb-2">관리자 비밀번호 변경</div>
@@ -960,9 +1048,9 @@
 
       <div class="border border-white/15 p-8 bg-surface/50 space-y-4 font-mono text-xs text-ash">
         <div class="text-white font-bold uppercase">데이터 백업 및 시스템 정보</div>
-        <div>스토리지 엔진: <span class="text-accent">LocalStorage + IndexedDB Media Store (v2.0)</span></div>
+        <div>스토리지 엔진: <span class="text-accent">Vercel Blob Cloud Store + Fluid Compute API</span></div>
         <div class="pt-2 flex flex-wrap gap-3">
-          <button type="button" onclick="SoobbiCore.exportBackup(works, aboutData)" class="px-4 py-2.5 border border-white/25 text-white hover:border-accent hover:text-accent cursor-pointer uppercase">JSON 백업 내보내기</button>
+          <button type="button" onclick="SoobbiCore.exportBackup(works, aboutData, notes)" class="px-4 py-2.5 border border-white/25 text-white hover:border-accent hover:text-accent cursor-pointer uppercase">JSON 백업 내보내기</button>
           <button type="button" onclick="resetToDefaultData()" class="px-4 py-2.5 border border-red-500/40 text-red-400 hover:bg-red-500 hover:text-white cursor-pointer uppercase">초기 샘플 복원</button>
         </div>
       </div>
@@ -1032,6 +1120,68 @@
     </div>
   </div>
 
+  <!-- ================= ARTIST NOTICE / POST CREATE & EDIT MODAL ================= -->
+  <div id="noteModal" class="fixed inset-0 z-[82] hidden flex items-center justify-center p-4">
+    <div onclick="closeNoteModal()" class="absolute inset-0 bg-ink/85 backdrop-blur-md"></div>
+    <div class="relative w-full max-w-2xl bg-surface border border-white/20 shadow-2xl max-h-[90vh] overflow-y-auto p-7 md:p-8 text-paper">
+      <div class="flex items-center justify-between border-b border-white/15 pb-4 mb-6">
+        <h3 id="noteModalHeading" class="font-display text-xl font-bold tracking-tight text-white">새 공지 / 게시물 작성</h3>
+        <button type="button" onclick="closeNoteModal()" class="font-mono text-xs px-2.5 py-1 border border-white/20 hover:border-accent cursor-pointer">[ X ]</button>
+      </div>
+
+      <form id="noteForm" onsubmit="saveNoteForm(event)" class="space-y-5">
+        <input type="hidden" id="editNoteId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+          <div>
+            <label class="block font-mono text-xs uppercase text-ash mb-1">글 유형 *</label>
+            <select id="noteFieldType" class="w-full px-3.5 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent">
+              <option value="notice">NOTICE (공지사항)</option>
+              <option value="post">POST (작가 소식 · 게시물)</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-3 sm:pt-5">
+            <input id="noteFieldPinned" type="checkbox" class="w-4 h-4 accent-accent cursor-pointer" />
+            <label for="noteFieldPinned" class="font-mono text-xs uppercase text-accent cursor-pointer font-semibold">상단 고정 (PINNED)</label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-mono text-xs uppercase text-ash mb-1">제목 *</label>
+          <input id="noteFieldTitle" type="text" required placeholder="예: 2026 졸업전시 안내 또는 작업 노트 #01" class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent" />
+        </div>
+
+        <div>
+          <label class="block font-mono text-xs uppercase text-ash mb-1">내용 *</label>
+          <textarea id="noteFieldBody" rows="6" required placeholder="공지사항이나 작가 소식, 작업 비하인드를 자유롭게 작성하세요..." class="w-full px-4 py-3 bg-ink border border-white/15 text-sm text-white focus:outline-none focus:border-accent"></textarea>
+        </div>
+
+        <div class="p-4 border border-white/15 bg-ink/70 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block font-mono text-xs uppercase text-accent font-bold">첨부 이미지 (선택)</label>
+            <button type="button" onclick="clearNoteImage()" class="font-mono text-[10px] px-2 py-0.5 border border-white/20 text-ash hover:text-red-400 cursor-pointer uppercase">이미지 제거</button>
+          </div>
+          <input id="noteFieldImageFile" type="file" accept="image/*" onchange="handleNoteImageUpload(event)" class="block w-full text-xs font-mono file:mr-4 file:py-2 file:px-4 file:border-0 file:text-xs file:font-bold file:bg-accent file:text-ink hover:file:opacity-90 cursor-pointer text-ash" />
+          <input id="noteFieldImageUrl" type="text" placeholder="이미지 업로드 시 자동 입력 (또는 이미지 URL)" class="w-full px-3 py-2 bg-surface border border-white/15 text-xs font-mono text-white focus:outline-none focus:border-accent" />
+          <p id="noteUploadStatus" class="font-mono text-xs text-accent hidden"></p>
+          <div id="noteUploadPreviewWrap" class="hidden pt-2"></div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <input id="noteFieldPublished" type="checkbox" checked class="w-4 h-4 accent-accent cursor-pointer" />
+          <label for="noteFieldPublished" class="font-mono text-xs uppercase text-ash cursor-pointer">ABOUT 페이지에 공개 표시 (Published)</label>
+        </div>
+
+        <div class="pt-4 border-t border-white/15 flex items-center justify-end gap-3">
+          <button type="button" onclick="closeNoteModal()" class="px-5 py-3 border border-white/15 font-mono text-xs uppercase cursor-pointer text-ash">취소</button>
+          <button type="submit" class="px-6 py-3 bg-accent text-ink font-mono text-xs uppercase tracking-wider hover:opacity-90 cursor-pointer font-bold">
+            저장 및 클라우드 반영
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ================= FULLSCREEN MEDIA LIGHTBOX ================= -->
   <div id="mediaLightbox" class="fixed inset-0 z-[90] hidden flex items-center justify-center p-4 md:p-10">
     <div onclick="closeLightbox()" class="absolute inset-0 bg-black/92 backdrop-blur-xl"></div>
@@ -1080,9 +1230,12 @@
 
     let works = [];
     let aboutData = {};
+    let notes = [];
     let messages = [];
     let resolvedMap = {};
     let activeFilter = 'ALL';
+    let activeNoteFilter = 'ALL';
+    let draftSocialLinks = [];
     let worksLayout = 'reel'; // 'reel' | 'grid'
     let videoObserver = null;
     let revealObserver = null;
@@ -1469,13 +1622,27 @@
       document.getElementById('mediaLightbox').classList.remove('hidden');
     }
 
+    function openImageLightbox(rawUrl, title, meta) {
+      const url = (resolvedMap && resolvedMap[rawUrl]) || rawUrl;
+      if (!url) return;
+      document.getElementById('lightboxMeta').textContent = meta || 'IMAGE VIEW';
+      document.getElementById('lightboxTitle').textContent = title || '';
+      document.getElementById('lightboxDesc').textContent = '';
+      document.getElementById('lightboxStage').innerHTML =
+        `<img src="${escapeHtml(url)}" alt="${escapeHtml(title || '')}" class="max-h-[74vh] w-auto object-contain" />`;
+      document.getElementById('mediaLightbox').classList.remove('hidden');
+    }
+
     function closeLightbox() {
       const lb = document.getElementById('mediaLightbox');
       lb.classList.add('hidden');
       document.getElementById('lightboxStage').innerHTML = '';
     }
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'Escape') {
+        closeLightbox();
+        closeNoteModal();
+      }
     });
 
     // --- 6. NAVIGATION & VIEWS ---
@@ -1494,13 +1661,78 @@
       document.getElementById('mobileMenu').classList.toggle('hidden');
     }
 
-    // --- 7. ABOUT, CONTACT, ADMIN CMS ---
+    // --- 7. ABOUT, PORTRAIT, DYNAMIC SOCIAL LINKS, ARTIST NOTES & ADMIN CMS ---
+    function resolveStoredMedia(rawUrl) {
+      if (!rawUrl) return '';
+      return (resolvedMap && resolvedMap[rawUrl]) || rawUrl;
+    }
+
+    function renderSocialIcon(label, url) {
+      const key = (String(label || '') + ' ' + String(url || '')).toLowerCase();
+      if (key.includes('insta')) {
+        return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>`;
+      }
+      if (key.includes('youtube') || key.includes('youtu.be') || key.includes('vimeo')) {
+        return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>`;
+      }
+      return `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 L13.8 10.2 L22 12 L13.8 13.8 L12 22 L10.2 13.8 L2 12 L10.2 10.2 Z"/></svg>`;
+    }
+
     function renderAboutContent() {
       document.getElementById('aboutTitle').textContent = aboutData.name;
       document.getElementById('aboutManifesto').textContent = `"${aboutData.manifesto}"`;
       document.getElementById('aboutBio').textContent = aboutData.bio;
       document.getElementById('aboutEmail').textContent = aboutData.email;
       document.getElementById('contactEmailDisplay').textContent = aboutData.email;
+
+      // Dynamic Social / External Link Buttons next to Contact CTA
+      const socialWrap = document.getElementById('aboutSocialButtons');
+      const links = Array.isArray(aboutData.socialLinks) ? aboutData.socialLinks : [];
+      socialWrap.innerHTML = links.map((link) => {
+        const href = window.SoobbiCore.sanitizeUrl(link.url);
+        if (!href) return '';
+        return `
+          <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"
+             class="inline-flex items-center gap-2 px-4 py-3.5 border border-white/25 bg-white/[0.04] hover:border-accent hover:bg-accent hover:text-ink text-white font-mono text-xs uppercase tracking-[0.16em] transition-all font-semibold">
+            ${renderSocialIcon(link.label, href)}
+            <span>${escapeHtml(link.label)}</span>
+            <span class="opacity-75">↗</span>
+          </a>
+        `;
+      }).join('');
+
+      // Artist Portrait Card
+      const portraitBody = document.getElementById('aboutPortraitBody');
+      const avatarSrc = resolveStoredMedia(aboutData.avatarUrl);
+      if (avatarSrc) {
+        portraitBody.innerHTML = `
+          <button type="button" onclick="openImageLightbox('${escapeHtml(aboutData.avatarUrl)}', '${escapeHtml(aboutData.name)}', 'ARTIST PORTRAIT // PROFILE')" class="group relative block w-full aspect-[4/5] overflow-hidden cursor-pointer bg-black text-left">
+            <img src="${escapeHtml(avatarSrc)}" alt="${escapeHtml(aboutData.name)} artist portrait" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+            <div class="os-glare"></div>
+            <div class="absolute inset-x-0 bottom-0 p-4 bg-gradient-to-t from-black/85 via-black/35 to-transparent flex items-end justify-between font-mono text-[10px]">
+              <span class="text-white/90 tracking-[0.18em] uppercase">${escapeHtml(aboutData.name)} // PROFILE</span>
+              <span class="px-2 py-0.5 border border-white/25 bg-ink/70 text-accent group-hover:bg-accent group-hover:text-ink transition-colors">VIEW ↗</span>
+            </div>
+          </button>
+        `;
+      } else {
+        portraitBody.innerHTML = `
+          <div class="relative aspect-[4/3] p-6 flex flex-col justify-between scan-grid overflow-hidden bg-[radial-gradient(circle_at_50%_40%,rgba(204,255,0,0.08),transparent_68%)]">
+            <div class="flex items-center justify-between font-mono text-[10px] text-ash tracking-[0.2em]">
+              <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span><span>ARTIST PROFILE</span></span>
+              <span class="text-accent">✦</span>
+            </div>
+            <div class="text-center py-4 select-none">
+              <div class="soobbi-wordmark text-4xl sm:text-5xl">${escapeHtml(aboutData.name || 'soobbi')}</div>
+              <div class="font-mono text-[10px] text-ash tracking-[0.22em] uppercase mt-3">VISUAL STORYTELLING CREATOR</div>
+            </div>
+            <div class="font-mono text-[10px] text-ash/80 flex items-center justify-between border-t border-white/10 pt-3">
+              <span>SEOUL, KR</span>
+              <span>ADMIN에서 사진 등록 가능</span>
+            </div>
+          </div>
+        `;
+      }
 
       document.getElementById('aboutDisciplines').innerHTML = (aboutData.disciplines || []).map((d) =>
         `<span class="px-3.5 py-2 border border-white/15 bg-surface text-white">${escapeHtml(d)}</span>`
@@ -1513,10 +1745,278 @@
         </div>`
       ).join('');
 
-      document.getElementById('editAboutName').value = aboutData.name;
-      document.getElementById('editAboutManifesto').value = aboutData.manifesto;
-      document.getElementById('editAboutBio').value = aboutData.bio;
-      document.getElementById('editAboutEmail').value = aboutData.email;
+      // Sync Admin About form inputs
+      document.getElementById('editAboutName').value = aboutData.name || '';
+      document.getElementById('editAboutManifesto').value = aboutData.manifesto || '';
+      document.getElementById('editAboutBio').value = aboutData.bio || '';
+      document.getElementById('editAboutEmail').value = aboutData.email || '';
+      document.getElementById('editAboutAvatarUrl').value = aboutData.avatarUrl || '';
+      updateAboutAvatarPreview(aboutData.avatarUrl || '');
+      draftSocialLinks = window.SoobbiCore.clone(links);
+      renderAdminSocialLinks();
+      renderAboutNotes();
+    }
+
+    function updateAboutAvatarPreview(rawUrl) {
+      const wrap = document.getElementById('aboutAvatarPreviewWrap');
+      const src = resolveStoredMedia(rawUrl);
+      if (src) {
+        wrap.classList.remove('hidden');
+        wrap.innerHTML = `<img src="${escapeHtml(src)}" alt="Artist avatar preview" class="h-32 w-32 object-cover border border-white/20" />`;
+      } else {
+        wrap.classList.add('hidden');
+        wrap.innerHTML = '';
+      }
+    }
+
+    async function handleAboutAvatarUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const status = document.getElementById('aboutAvatarStatus');
+      status.textContent = `⏳ "${file.name}" 작가 사진 업로드 중...`;
+      status.classList.remove('hidden');
+      try {
+        const result = await window.SoobbiCore.saveMediaFile(file);
+        resolvedMap[result.url] = result.resolvedUrl;
+        document.getElementById('editAboutAvatarUrl').value = result.url;
+        updateAboutAvatarPreview(result.url);
+        status.textContent = result.cloud
+          ? `✓ "${file.name}" 클라우드 업로드 완료 — 아래 [변경사항 클라우드 저장]을 눌러 반영하세요.`
+          : `✓ "${file.name}" 사진 로드 완료 — 저장 버튼을 눌러 반영하세요.`;
+        showToast('작가 사진이 업로드되었습니다.');
+      } catch (err) {
+        status.textContent = `✕ 업로드 실패: ${err?.message || '다시 시도해 주세요.'}`;
+        alert(err?.message || '사진 업로드에 실패했습니다.');
+      }
+    }
+
+    function clearAboutAvatar() {
+      document.getElementById('editAboutAvatarUrl').value = '';
+      document.getElementById('editAboutAvatarFile').value = '';
+      document.getElementById('aboutAvatarStatus').classList.add('hidden');
+      updateAboutAvatarPreview('');
+    }
+
+    function renderAdminSocialLinks() {
+      const list = document.getElementById('adminSocialLinksList');
+      if (!draftSocialLinks.length) {
+        list.innerHTML = `<div class="py-3 font-mono text-xs text-ash">등록된 외부 링크 버튼이 없습니다. 위 [+ 링크 버튼 추가]를 눌러 인스타그램·유튜브 등을 추가하세요.</div>`;
+        return;
+      }
+      list.innerHTML = draftSocialLinks.map((item, idx) => `
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center bg-surface/70 border border-white/10 p-3">
+          <input type="text" value="${escapeHtml(item.label || '')}" oninput="updateSocialLinkField(${idx}, 'label', this.value)" placeholder="버튼 이름 (예: INSTAGRAM)" class="sm:col-span-4 px-3 py-2 bg-ink border border-white/15 text-xs font-mono text-white uppercase focus:outline-none focus:border-accent" />
+          <input type="text" value="${escapeHtml(item.url || '')}" oninput="updateSocialLinkField(${idx}, 'url', this.value)" placeholder="https://instagram.com/아이디" class="sm:col-span-6 px-3 py-2 bg-ink border border-white/15 text-xs font-mono text-white focus:outline-none focus:border-accent" />
+          <button type="button" onclick="removeSocialLinkRow(${idx})" class="sm:col-span-2 px-3 py-2 border border-white/20 text-red-400 hover:bg-red-500 hover:text-white font-mono text-[11px] uppercase cursor-pointer transition-all">삭제</button>
+        </div>
+      `).join('');
+    }
+
+    function addSocialLinkRow() {
+      draftSocialLinks.push({ id: 'link-' + Date.now(), label: '', url: '' });
+      renderAdminSocialLinks();
+    }
+
+    function updateSocialLinkField(idx, field, val) {
+      if (!draftSocialLinks[idx]) return;
+      draftSocialLinks[idx][field] = val;
+    }
+
+    function removeSocialLinkRow(idx) {
+      draftSocialLinks.splice(idx, 1);
+      renderAdminSocialLinks();
+    }
+
+    function setNoteFilter(filter) {
+      activeNoteFilter = filter;
+      const map = { ALL: 'noteFilterAll', notice: 'noteFilterNotice', post: 'noteFilterPost' };
+      Object.entries(map).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = k === filter
+          ? 'px-3 py-1.5 border border-accent bg-accent/10 text-accent font-bold cursor-pointer'
+          : 'px-3 py-1.5 border border-white/15 text-ash hover:text-white cursor-pointer';
+      });
+      renderAboutNotes();
+    }
+
+    function renderAboutNotes() {
+      const container = document.getElementById('aboutNotesList');
+      const countEl = document.getElementById('aboutNotesCount');
+      const visible = (notes || [])
+        .filter((n) => n.published !== false)
+        .filter((n) => activeNoteFilter === 'ALL' || n.type === activeNoteFilter)
+        .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+
+      if (countEl) countEl.textContent = `(${visible.length})`;
+      if (!visible.length) {
+        container.innerHTML = `<div class="md:col-span-2 border border-white/15 bg-surface/40 p-10 text-center font-mono text-xs text-ash">등록된 공지사항 또는 작가 게시물이 없습니다.</div>`;
+        return;
+      }
+
+      container.innerHTML = visible.map((n) => {
+        const isNotice = n.type === 'notice';
+        const imgSrc = resolveStoredMedia(n.imageUrl);
+        return `
+          <article class="os-window flex flex-col justify-between min-w-0 ${n.pinned ? 'border-accent/60' : ''}">
+            <div>
+              <div class="os-titlebar">
+                <span class="flex items-center gap-2">
+                  <span class="${isNotice ? 'text-accent font-bold' : 'text-white/85'}">${n.pinned ? '★ PINNED · ' : ''}${isNotice ? 'NOTICE' : 'POST // LOG'}</span>
+                </span>
+                <span class="text-white/60">${escapeHtml(n.date || '')}</span>
+              </div>
+              <div class="p-6 bg-[#0a0a0e] space-y-4 min-w-0">
+                <h4 class="font-display text-lg md:text-xl font-bold text-white leading-snug break-words [overflow-wrap:anywhere]">${escapeHtml(n.title)}</h4>
+                ${imgSrc ? `
+                  <button type="button" onclick="openImageLightbox('${escapeHtml(n.imageUrl)}', '${escapeHtml(n.title)}', '${isNotice ? 'NOTICE' : 'ARTIST POST'} // ${escapeHtml(n.date || '')}')" class="group relative block w-full aspect-[16/9] overflow-hidden border border-white/15 bg-black cursor-pointer">
+                    <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(n.title)}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+                  </button>
+                ` : ''}
+                <p class="text-sm text-ash leading-relaxed whitespace-pre-line break-words">${escapeHtml(n.body)}</p>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderAdminNotes() {
+      const list = document.getElementById('adminNotesList');
+      const countEl = document.getElementById('adminNoteCount');
+      if (countEl) countEl.textContent = notes.length;
+      if (!notes.length) {
+        list.innerHTML = `<div class="p-8 text-center font-mono text-xs text-ash">작성된 공지사항·게시물이 없습니다. 위 [+ 새 공지 / 게시물 작성]을 눌러 첫 글을 올려보세요.</div>`;
+        return;
+      }
+      const sorted = [...notes].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+      list.innerHTML = sorted.map((n) => `
+        <div class="px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-white/[0.02] transition-colors">
+          <div class="space-y-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ash">
+              ${n.pinned ? `<span class="px-1.5 py-0.5 text-[9px] bg-accent text-ink font-bold">PINNED</span>` : ''}
+              <span class="px-1.5 py-0.5 text-[9px] border ${n.type === 'notice' ? 'border-accent/60 text-accent' : 'border-white/25 text-white'}">${n.type === 'notice' ? 'NOTICE' : 'POST'}</span>
+              <span>${escapeHtml(n.date || '')}</span>
+              <span class="px-1.5 py-0.5 text-[9px] ${n.published !== false ? 'bg-accent/20 text-accent' : 'bg-white/10 text-ash'}">${n.published !== false ? 'PUBLIC' : 'HIDDEN'}</span>
+            </div>
+            <div class="font-bold text-sm text-white break-words">${escapeHtml(n.title)}</div>
+            <div class="text-xs text-ash line-clamp-1">${escapeHtml(n.body)}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="openNoteModal('${escapeHtml(n.id)}')" class="px-3.5 py-1.5 border border-white/20 text-xs uppercase hover:bg-white hover:text-ink transition-all cursor-pointer text-white">수정</button>
+            <button type="button" onclick="deleteNote('${escapeHtml(n.id)}')" class="px-3.5 py-1.5 border border-white/20 text-red-400 text-xs uppercase hover:bg-red-500 hover:text-white transition-all cursor-pointer">삭제</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openNoteModal(id = null) {
+      document.getElementById('noteModal').classList.remove('hidden');
+      const n = id ? notes.find((x) => x.id === id) : null;
+      document.getElementById('editNoteId').value = n ? n.id : '';
+      document.getElementById('noteFieldType').value = n ? n.type : 'notice';
+      document.getElementById('noteFieldPinned').checked = n ? Boolean(n.pinned) : false;
+      document.getElementById('noteFieldTitle').value = n ? n.title : '';
+      document.getElementById('noteFieldBody').value = n ? n.body : '';
+      document.getElementById('noteFieldImageUrl').value = n ? (n.imageUrl || '') : '';
+      document.getElementById('noteFieldPublished').checked = n ? n.published !== false : true;
+      document.getElementById('noteFieldImageFile').value = '';
+      document.getElementById('noteUploadStatus').classList.add('hidden');
+      const prev = document.getElementById('noteUploadPreviewWrap');
+      const src = n && n.imageUrl ? resolveStoredMedia(n.imageUrl) : '';
+      if (src) {
+        prev.classList.remove('hidden');
+        prev.innerHTML = `<img src="${escapeHtml(src)}" class="max-h-36 border border-white/15 object-contain" />`;
+      } else {
+        prev.classList.add('hidden');
+        prev.innerHTML = '';
+      }
+      document.getElementById('noteModalHeading').textContent = n ? '공지 / 게시물 수정' : '새 공지 / 게시물 작성';
+    }
+
+    function closeNoteModal() {
+      const m = document.getElementById('noteModal');
+      if (m) m.classList.add('hidden');
+    }
+
+    async function handleNoteImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const status = document.getElementById('noteUploadStatus');
+      status.textContent = `⏳ "${file.name}" 이미지 업로드 중...`;
+      status.classList.remove('hidden');
+      try {
+        const result = await window.SoobbiCore.saveMediaFile(file);
+        resolvedMap[result.url] = result.resolvedUrl;
+        document.getElementById('noteFieldImageUrl').value = result.url;
+        const prev = document.getElementById('noteUploadPreviewWrap');
+        prev.classList.remove('hidden');
+        prev.innerHTML = `<img src="${escapeHtml(result.resolvedUrl)}" class="max-h-36 border border-white/15 object-contain" />`;
+        status.textContent = result.cloud
+          ? `✓ "${file.name}" 클라우드 업로드 완료`
+          : `✓ "${file.name}" 이미지 연결 완료`;
+      } catch (err) {
+        status.textContent = `✕ 업로드 실패: ${err?.message || '다시 시도해 주세요.'}`;
+        alert(err?.message || '이미지 업로드에 실패했습니다.');
+      }
+    }
+
+    function clearNoteImage() {
+      document.getElementById('noteFieldImageUrl').value = '';
+      document.getElementById('noteFieldImageFile').value = '';
+      document.getElementById('noteUploadStatus').classList.add('hidden');
+      document.getElementById('noteUploadPreviewWrap').classList.add('hidden');
+      document.getElementById('noteUploadPreviewWrap').innerHTML = '';
+    }
+
+    async function saveNoteForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('editNoteId').value;
+      const existing = id ? notes.find((x) => x.id === id) : null;
+      const data = {
+        id: id || 'note-' + Date.now(),
+        type: document.getElementById('noteFieldType').value === 'notice' ? 'notice' : 'post',
+        pinned: document.getElementById('noteFieldPinned').checked,
+        title: document.getElementById('noteFieldTitle').value.trim(),
+        body: document.getElementById('noteFieldBody').value.trim(),
+        imageUrl: document.getElementById('noteFieldImageUrl').value.trim(),
+        date: existing ? existing.date : new Date().toLocaleDateString('ko-KR'),
+        published: document.getElementById('noteFieldPublished').checked,
+      };
+      const prevNotes = window.SoobbiCore.clone(notes);
+      if (id) {
+        const idx = notes.findIndex((x) => x.id === id);
+        if (idx !== -1) notes[idx] = data;
+      } else {
+        notes.unshift(data);
+      }
+      try {
+        await window.SoobbiCore.saveNotes(notes);
+        closeNoteModal();
+        renderAboutNotes();
+        renderAdminNotes();
+        showToast('공지/게시물이 클라우드에 저장되었습니다.');
+      } catch (err) {
+        notes = prevNotes;
+        alert(err?.message || '저장에 실패했습니다.');
+      }
+    }
+
+    async function deleteNote(id) {
+      if (!confirm('이 공지/게시물을 삭제하시겠습니까?')) return;
+      const prevNotes = window.SoobbiCore.clone(notes);
+      const target = notes.find((x) => x.id === id);
+      notes = notes.filter((x) => x.id !== id);
+      try {
+        await window.SoobbiCore.saveNotes(notes);
+        if (target && target.imageUrl) await window.SoobbiCore.deleteMediaFile(target.imageUrl);
+        renderAboutNotes();
+        renderAdminNotes();
+        showToast('공지/게시물이 삭제되었습니다.');
+      } catch (err) {
+        notes = prevNotes;
+        alert(err?.message || '삭제에 실패했습니다.');
+      }
     }
 
     async function openAdminLogin() {
@@ -1560,14 +2060,14 @@
     }
 
     function switchAdminTab(tab) {
-      ['works', 'about', 'inbox', 'settings'].forEach((t) => {
+      ['works', 'about', 'notes', 'inbox', 'settings'].forEach((t) => {
         const cap = t.charAt(0).toUpperCase() + t.slice(1);
         document.getElementById('adminPanel' + cap).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById('adminTab' + cap);
         if (btn) {
           btn.className = t === tab
-            ? 'px-4 py-2 border border-accent bg-accent text-ink uppercase cursor-pointer font-bold flex items-center gap-2'
-            : 'px-4 py-2 border border-white/15 hover:border-white uppercase cursor-pointer flex items-center gap-2';
+            ? 'px-4 py-2 border border-accent bg-accent text-ink uppercase cursor-pointer font-bold flex items-center gap-2 whitespace-nowrap'
+            : 'px-4 py-2 border border-white/15 hover:border-white uppercase cursor-pointer flex items-center gap-2 whitespace-nowrap';
         }
       });
     }
@@ -1730,16 +2230,30 @@
     async function saveAboutSettings(e) {
       e.preventDefault();
       const prevAbout = window.SoobbiCore.clone(aboutData);
+      const cleanedLinks = (draftSocialLinks || [])
+        .map((item, i) => {
+          let url = String(item.url || '').trim();
+          if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+          return {
+            id: item.id || 'link-' + Date.now() + '-' + i,
+            label: String(item.label || '').trim(),
+            url,
+          };
+        })
+        .filter((item) => item.label && item.url);
+
       aboutData = Object.assign({}, aboutData, {
         name: document.getElementById('editAboutName').value.trim(),
         manifesto: document.getElementById('editAboutManifesto').value.trim(),
         bio: document.getElementById('editAboutBio').value.trim(),
         email: document.getElementById('editAboutEmail').value.trim(),
+        avatarUrl: document.getElementById('editAboutAvatarUrl').value.trim(),
+        socialLinks: cleanedLinks,
       });
       try {
         await window.SoobbiCore.saveAbout(aboutData);
         renderAboutContent();
-        showToast('작가 소개 정보가 클라우드에 반영되었습니다.');
+        showToast('작가 프로필 · 사진 · 링크가 클라우드에 반영되었습니다.');
       } catch (err) {
         aboutData = prevAbout;
         alert(err?.message || '저장에 실패했습니다.');
@@ -1815,20 +2329,26 @@
       if (!confirm('기본 샘플 데이터로 복원하시겠습니까?')) return;
       const prevWorks = window.SoobbiCore.clone(works);
       const prevAbout = window.SoobbiCore.clone(aboutData);
+      const prevNotes = window.SoobbiCore.clone(notes);
       works = window.SoobbiCore.clone(window.SoobbiCore.DEFAULT_WORKS);
       aboutData = window.SoobbiCore.clone(window.SoobbiCore.DEFAULT_ABOUT);
+      notes = window.SoobbiCore.clone(window.SoobbiCore.DEFAULT_NOTES);
       try {
         await window.SoobbiCore.saveWorks(works);
         await window.SoobbiCore.saveAbout(aboutData);
+        await window.SoobbiCore.saveNotes(notes);
         activeFilter = 'ALL';
+        activeNoteFilter = 'ALL';
         renderFilterBar();
         renderWorksFeed();
         renderAboutContent();
         renderAdminWorks();
+        renderAdminNotes();
         showToast('기본 데이터로 복원되어 클라우드에 반영되었습니다.');
       } catch (err) {
         works = prevWorks;
         aboutData = prevAbout;
+        notes = prevNotes;
         alert(err?.message || '복원에 실패했습니다.');
       }
     }
@@ -1861,11 +2381,13 @@
         const state = await window.SoobbiCore.loadAllState();
         works = state.works;
         aboutData = state.about;
+        notes = state.notes || window.SoobbiCore.clone(window.SoobbiCore.DEFAULT_NOTES);
         messages = state.messages;
         resolvedMap = state.resolvedMap;
       } catch (_) {
         works = window.SoobbiCore.clone(window.SoobbiCore.DEFAULT_WORKS);
         aboutData = window.SoobbiCore.clone(window.SoobbiCore.DEFAULT_ABOUT);
+        notes = window.SoobbiCore.clone(window.SoobbiCore.DEFAULT_NOTES);
         messages = [];
       }
 
@@ -1873,6 +2395,7 @@
       renderWorksFeed();
       renderAboutContent();
       renderAdminWorks();
+      renderAdminNotes();
       renderAdminInbox();
       updateBadges();
     }
